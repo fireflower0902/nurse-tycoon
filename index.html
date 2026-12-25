@@ -36,7 +36,7 @@
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>간호사 타이쿤: 오늘도 칼퇴 실패 · 3D 모바일 타이쿤 게임</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=24" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
   </script>
@@ -74,7 +74,7 @@
       <div id="stage"></div>
       <div id="ov"></div>
       <div id="combo"></div>
-      <div class="rail left" id="rail-left"><span class="rail-cap">접수·수납</span></div>
+      <div class="rail left" id="rail-left"><span class="rail-cap">접수·수납</span><button id="ward-board" class="sbtn hidden"><span class="pin" data-icon="clipboard"></span><small>인계장</small></button></div>
       <div class="rail right" id="rail-right"><span class="rail-cap">탕비실</span></div>
       <div class="zoom-ctl">
         <button id="zoom-in" aria-label="확대"><span data-icon="plus"></span></button>
@@ -92,6 +92,7 @@
 
     <footer id="bottom">
       <div class="dock">
+        <button id="shift-watch" class="scene-link" hidden></button>
         <div class="dock-row req-row hidden" id="req-row">
           <span class="dock-label">지시</span>
           <div id="requests"></div>
@@ -118,9 +119,10 @@
   <div id="screen-start" class="screen">
     <div class="card">
       <div class="brand-mark" data-icon="cross"></div>
-      <p class="eyebrow">STAGE 1 · 햇살내과의원</p>
+      <p id="start-stage" class="eyebrow">STAGE 1 · 햇살내과의원</p>
       <h1>간호사 타이쿤</h1>
       <p class="sub">오늘도 칼퇴 실패</p>
+      <p id="hospital-intro" hidden></p>
       <ul class="howto">
         <li><span data-icon="tap"></span><div><b>환자를 탭해서 일 시키기</b><small>간호사가 뛰어가서 처리 · 최대 5개 예약</small></div></li>
         <li><span data-icon="syringe"></span><div><b>주사·수액은 약품장에서 챙기기</b><small>손은 두 개뿐 · 채혈 키트는 주사실에 비치</small></div></li>
@@ -128,8 +130,9 @@
         <li><span data-icon="heart"></span><div><b>내 몸과 멘탈도 챙기기</b><small>팀장님 눈치 보며 화장실·간식·초코바</small></div></li>
         <li><span data-icon="pinch"></span><div><b>노란 화살표가 나!</b><small>남색 화살표는 팀장님 · 두 손가락으로 확대</small></div></li>
       </ul>
+      <button id="preview-shift" class="scene-link" hidden></button>
       <button id="btn-start" class="primary">출근하기</button>
-      <button id="btn-howto" class="secondary"><span data-icon="tap"></span>튜토리얼로 배우기 (2분)</button>
+      <button id="btn-howto" class="secondary"><span data-icon="tap"></span>첫 환자로 조작 배우기</button>
       <button id="btn-reset" class="ghost">처음부터 다시</button>
     </div>
   </div>
@@ -145,6 +148,7 @@
       </div>
       <div id="brief-body" class="btab" data-btab="today"></div>
       <div id="brief-map" class="btab hidden" data-btab="map"></div>
+      <button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button>
       <button id="btn-brief-go" class="primary">근무 시작</button>
       <button id="btn-brief-look" class="secondary"><span data-icon="expand"></span>3D로 미리 둘러보기</button>
     </div>
@@ -158,6 +162,7 @@
       <div id="res-stats"></div>
       <div id="res-badges"></div>
       <div id="res-extra"></div>
+      <button id="result-watch" class="scene-link" hidden></button>
       <button id="btn-evening" class="primary">퇴근하기</button>
     </div>
   </div>
@@ -169,8 +174,10 @@
       <h2 id="eve-title">오늘 밤은 뭘 할까?</h2>
       <div id="eve-mood"></div>
       <div id="eve-acts"></div>
+      <p id="eve-recovery" aria-live="polite"></p>
       <div class="shop-head"><h3>쇼핑 · 내 살림</h3><span id="shop-money"></span></div>
       <div id="shop"></div>
+      <button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button>
       <button id="btn-sleep" class="primary">잠자기</button>
     </div>
   </div>
@@ -182,6 +189,7 @@
         <h2>도움말</h2>
         <button id="btn-help-close" class="round-btn" aria-label="닫기"><span data-icon="x"></span></button>
       </div>
+      <p id="hospital-help" class="plan hidden"></p>
       <div class="tabs" id="help-tabs">
         <button data-tab="basic" class="on">기본 조작</button>
         <button data-tab="flow">환자 흐름</button>
@@ -200,7 +208,7 @@
       </div>
       <div class="tab-body hidden" data-tab="flow">
         <ol class="flow">
-          <li><span data-icon="ticket"></span><div><b>번호표 · 대기</b><p>환자가 들어와 번호표를 뽑고 접수·수납실에 앉아요</p></div></li>
+          <li><span data-icon="ticket"></span><div><b>번호표 · 대기</b><p>들어오는 환자의 번호표를 미리 탭하면 앉은 뒤 접수해요</p></div></li>
           <li><span data-icon="doc"></span><div><b>접수</b><p>환자를 탭 → 간호사가 데스크에서 번호를 부르고 접수</p></div></li>
           <li><span data-icon="stetho"></span><div><b>진료</b><p>접수 순서대로 한 명씩 진료실에 들어가요</p></div></li>
           <li><span data-icon="syringe"></span><div><b>주사실</b><p>주사·수액·핫팩·채혈 처방 환자가 기다려요. 주사·수액은 약품장(옆문)에서 챙기고, 채혈 키트는 주사실에 늘 있어요</p></div></li>
@@ -212,7 +220,7 @@
       </div>
       <div class="tab-body hidden" data-tab="people">
         <div class="hrow"><span data-icon="stetho"></span><div><b>최원장 · 사업가 원장</b><p>환자가 곧 매출. 워라밸은 관심 없어요. "점심 30분만", "마감 연장"을 외치고, 가끔 <b>의료지식 질문</b>으로 기습해요. 학회 가는 날엔 성향이 다른 대진 의사가 와요.</p></div></div>
-        <div class="hrow"><span data-icon="megaphone"></span><div><b>한 팀장 · 간호팀장</b><p>상사예요. <b>환자 실무는 하지 않고</b>, 진료실에서 원장님을 보조하며 잘 보이려 해요. 가끔 돌아다니며 <b>지시</b>를 내려요(지시 줄의 칩을 탭). 원장님 앞에선 싹싹, 나에겐 모질어요. 근처에서 쉬거나 기록이 밀리면 태움.</p></div></div>
+        <div class="hrow"><span data-icon="megaphone"></span><div><b>한 팀장 · 간호팀장</b><p>상사예요. 진료실에서 원장님을 보조해요. 의원이 붐비면 <b>접수나 수납 한 건</b>을 맡아줘요. 가끔 돌아다니며 <b>지시</b>를 내려요(지시 줄의 칩을 탭). 원장님 앞에선 싹싹, 나에겐 모질어요. 근처에서 쉬거나 기록이 밀리면 태움.</p></div></div>
         <div class="hrow"><span data-icon="users"></span><div><b>후배 박 선생</b><p>DAY 3에 입사해요. 그 전까진 환자는 혼자 다 봐야 해요. 박 선생에겐 업무 위주를 지정할 수 있어요.</p></div></div>
         <div class="hrow"><span data-icon="book"></span><div><b>의료지식 퀴즈</b><p>원장님 기습 질문, 팀장님 아침 퀴즈. 10초 안에 4지선다. 맞히면 평가↑, 틀리면 멘탈↓.</p></div></div>
         <div class="hrow"><span data-icon="medal"></span><div><b>승진</b><p>신규 → 간호사 → 책임 → 주임 → 수간호사. 처리한 환자·평판·팀장 평가·퀴즈로 점수가 쌓이고, 승진하면 시급이 올라요.</p></div></div>
@@ -259,7 +267,7 @@
         <div class="track" id="blood-track"><div class="zone" id="blood-zone"></div><div class="needle" id="blood-needle"></div></div>
       </div>
       <div class="anger"><span>환자 분노</span><b><i id="blood-anger"></i></b></div>
-      <p class="blood-msg" id="blood-msg">바늘이 초록 구간에 들어오면 멈추세요</p>
+      <p class="blood-msg" id="blood-msg" role="status">바늘이 초록 구간에 들어오면 멈추세요</p>
       <button id="btn-blood-stop" class="primary danger">찌르기!</button>
       <button id="btn-blood-later" class="ghost">나중에 하기</button>
     </div>
@@ -283,6 +291,7 @@
       <div class="coach-top"><span class="coach-step" id="coach-step">1/12</span><button id="coach-skip">그만하기</button></div>
       <p class="coach-text" id="coach-text"></p>
       <button id="coach-next" class="primary hidden">다음</button>
+      <button id="coach-more" class="ghost hidden">침대·기록·지시 더 연습하기</button>
     </div>
   </div>
 
@@ -291,7 +300,7 @@
     <div class="card small">
       <div class="brand-mark soft" data-icon="tap"></div>
       <h2>처음이신가요?</h2>
-      <p class="sub" style="font-size:13px;margin:-6px 0 12px">2분이면 기본 조작과 환자 흐름을<br>직접 해 보며 익힐 수 있어요</p>
+      <p class="sub" style="font-size:13px;margin:-6px 0 12px">첫 환자의 접수부터 수납까지 직접 해 봐요.<br>마치면 바로 출근할 수 있어요.</p>
       <button id="btn-tut-yes" class="primary">튜토리얼 하기</button>
       <button id="btn-tut-no" class="ghost">바로 출근할게요</button>
     </div>
@@ -301,7 +310,7 @@
   <div id="cutscene" class="hidden">
     <div id="cs-stage"></div>
     <div class="cs-bar top"></div><div class="cs-bar bottom"></div>
-    <div class="cs-head"><span id="cs-title"></span><span class="cs-btns"><span id="cs-sound-hint" class="hidden">소리가 안 나면 무음 모드를 꺼 주세요</span><button id="cs-mute" aria-label="음성 켜기/끄기"></button><button id="cs-skip">건너뛰기 ›</button></span></div>
+    <div class="cs-head"><span id="cs-title"></span><span class="cs-btns"><span id="cs-sound-hint" class="hidden">소리가 안 나면 무음 모드를 꺼 주세요</span><button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button><button id="cs-mute" aria-label="음성 켜기/끄기"></button><button id="cs-skip">건너뛰기 ›</button></span></div>
     <div id="cs-box"><b id="cs-who"></b><p id="cs-text"></p><span class="cs-next">탭해서 계속</span></div>
   </div>
 
@@ -323,11 +332,12 @@
       <div class="brand-mark soft" data-icon="pause"></div>
       <h2>잠깐 숨 돌리는 중</h2>
       <button id="btn-resume" class="primary">계속하기</button>
+      <button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button>
       <button id="btn-help2" class="secondary"><span data-icon="help"></span>도움말</button>
       <button id="btn-quit" class="ghost">타이틀로</button>
     </div>
   </div>
 
-  <script type="module" src="game.js?v=17"></script>
+  <script type="module" src="game.js?v=24"></script>
 </body>
 </html>

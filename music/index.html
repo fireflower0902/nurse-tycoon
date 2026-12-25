@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#193d38">
+<title>근무의 소리 · 간호사 타이쿤 BGM 시안</title>
+<style>
+:root{font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#193930;background:#f5f3eb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}main{width:min(100%,940px);padding:32px 22px 65px;margin:auto}
+header p,.section-name{margin:0;color:#4e6256;font-size:.83rem;font-weight:700}
+h1{font:650 clamp(2.3rem,7vw,4.2rem)/1.16 Georgia,serif;letter-spacing:-.055em;margin:.22em 0 .2em}header{margin:8px 0 26px}
+button,input,a{font:inherit}button,a{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #bc803d;outline-offset:3px}
+#player{background:#193d38;color:#fffcf3;border-radius:19px;padding:clamp(18px,4vw,34px)}
+#player h2{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.26;margin:6px 0;letter-spacing:-.04em}
+#meta{color:#bde1ce;font-size:.85rem}#context{margin:.55em 0 1.15em;max-width:43em;color:#e2eee5}
+audio{width:100%;display:block}#links{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:.87rem;margin-top:8px}#links a{color:#d8eee3}
+#links label{padding:5px 0;cursor:pointer}input{accent-color:#bedfce;vertical-align:middle}
+#cues{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#cues:empty{display:none}#cues button{border:1px solid #76978c;border-radius:8px;padding:5px 9px;background:transparent;color:#f1f5e9;font-size:.82rem;cursor:pointer}
+#sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}.group{margin-top:22px}.group h3{font-size:.94rem;margin:0 0 .35em}
+.track{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;color:inherit;cursor:pointer;background:none;border:0;border-bottom:1px solid #d3d7c9;padding:10px 6px;line-height:1.4}.track b{display:block;font-size:1rem}.track small{color:#4b6053}.track time{font-variant-numeric:tabular-nums;font-size:.87rem;color:#4d6458}.track[aria-pressed=true]{background:#dce9dd;border-radius:5px}
+details{margin-top:28px;padding:14px 0;border-top:1px solid #bfc9bb}summary{cursor:pointer;font-weight:700}details p{max-width:51em}#error{color:#ffdfa6}#error:empty{display:none}
+@media(max-width:620px){main{padding:14px 15px 42px}#sets{grid-template-columns:1fr}.group{margin-top:18px}.track{min-height:51px}}
+</style>
+</head>
+<body><main>
+<header><p>간호사 타이쿤 · 오리지널 BGM 시안</p><h1>근무의 소리</h1></header>
+<section id="player" aria-label="선택한 곡">
+<div id="meta"></div><h2 id="title"></h2><p id="context"></p>
+<audio id="audio" controls preload="metadata"></audio>
+<div id="links"><label><input id="loop" type="checkbox"> 반복 듣기</label><a id="download" download>WAV 저장</a></div>
+<nav id="cues" aria-label="전환 지점 듣기"></nav><p id="error" role="status"></p>
+</section><div id="sets"></div>
+<details><summary>게임에 넣는다면</summary>
+<p><b>접수·외래·병동</b>에서는 환자가 밀려도 곡의 속도를 유지합니다. 근무곡의 두 번째 부분은 건반이 비는 마디를 늘려 플레이어가 호출과 업무에 귀를 돌릴 자리를 남겼습니다.</p>
+<p><b>채혈·원장 질문</b>은 접수곡과 같은 재생 위치에서 반주만 남기는 시안입니다. 병동에서 같은 상황이 생기면 그 병동 음악의 볼륨을 내리는 편이 자연스럽습니다. 성공·실패 판정은 음악 박자와 독립적으로 유지합니다.</p>
+<p><b>대사가 있는 장면</b>에서는 음성이 나오는 동안 음악을 더 낮추는 방식을 제안합니다. 아이가 말을 고르거나 힘든 일을 털어놓을 때는 음악을 쉬게 합니다. 대사 음성과 BGM의 음량은 따로 조절하는 편이 좋습니다.</p>
+<p><b>퇴근 후</b>에는 집, 일기, 수진과의 식사를 서로 다른 악기로 구분합니다. 야간 퇴근 뒤 아침 식사에도 어울리도록 수진의 곡은 늦은 밤 분위기에 묶이지 않는 기타 트리오로 썼습니다.</p>
+</details></main>
+<script>
+const tracks=[
+ {id:'work-options',group:'접수 장면 비교',title:'같은 창구의 여섯 가지 소리',sound:'10초씩 이어 듣기 · 1분',duration:60,about:'같은 접수 창구에서 리듬, 선율, 공간음의 비중만 바꿨습니다. 종이 넘기는 소리는 여섯 번 모두 같은 위치입니다. 뒤의 두 안은 공간음을 판단할 수 있도록 실제 제안 음량 그대로 담았습니다.',cues:[[0,'베이스'],[10,'목관 듀엣'],[20,'발현악'],[30,'긴 화음'],[40,'공간음'],[50,'출근 신호']]},
+ {id:'pocket-groove',group:'접수 장면 비교',title:'번호표 뒷면',sound:'손가락 베이스 · 뮤트 기타',duration:34,about:'낮은 베이스가 엇박을 짚고 짧게 끊은 기타가 답합니다. 접수에서 수납으로 일이 이어질 때 손이 가볍게 따라갈 만한 안입니다. 조용한 날에는 리듬이 다소 분주하게 느껴질 수 있습니다.'},
+ {id:'desk-duet',group:'접수 장면 비교',title:'창구 양쪽의 의자',sound:'부드러운 목관 선율 · 짧게 뜯는 현',duration:34,about:'한 사람이 말을 마치면 다른 사람이 고개를 드는 길이로 두 악기의 구절을 띄웠습니다. 한 팀장과 둘이 있는 초반 근무에 어울립니다. 긴 대화가 시작되면 목관이 먼저 물러나는 편이 좋겠습니다.'},
+ {id:'alley-strings',group:'접수 장면 비교',title:'골목을 돌아 첫 출근',sound:'가야금의 눌러 짚는 음을 떠올린 합성 현',duration:34,about:'현을 뜯은 뒤 음높이가 살짝 휘는 짧은 가락입니다. 동네 의원에 고유한 음악색을 줄 때 쓸 만합니다. 멜로디가 기억에 잘 남는 만큼 첫 출근이나 한산한 오전에 먼저 시험해 보고 싶은 안입니다.'},
+ {id:'window-light',group:'접수 장면 비교',title:'블라인드 사이의 빛',sound:'느리게 겹치는 화음 · 드문 피아노',duration:34,about:'드럼을 빼고 화음이 바뀌는 속도만 남겼습니다. 할 일이 쌓였을 때도 음악이 속도를 주문하지 않습니다. 작은 스피커에서도 분위기가 사라지지 않게 피아노가 간혹 한 음씩 들립니다.'},
+ {id:'desk-air',group:'접수 장면 비교',title:'종이 한 장 넘기는 거리',sound:'음악 없는 비교안 · 합성 공간음',duration:34,about:'환기팬과 종이가 스치는 소리만 있습니다. 채혈에 집중하거나 오래 플레이할 때 음악 자체를 빼는 쪽이 편한지 비교해 보세요.'},
+ {id:'opening-lights',group:'접수 장면 비교',title:'불을 켜는 여섯 초',sound:'출근할 때 한 번 · 이후 공간음',duration:34,once:true,about:'출근 직후 짧은 기타와 건반 인사가 약 6초간 들립니다. 그 뒤에는 같은 창구의 공간음만 이어집니다. 실제 게임에서는 출근할 때 한 번 재생하고 남은 근무에는 공간음을 유지하는 안입니다.'},
+ {id:'shift-to-home',group:'전환 예시',title:'마지막 접수에서 집까지',sound:'근무 → 채혈 집중 → 근무 복귀 → 퇴근',duration:36,about:'먼저 이 곡을 들어 보세요. 채혈에 들어가면 박자는 그대로인 채 멜로디가 물러나고, 퇴근할 때는 잠시 조용해진 뒤 기타가 들어옵니다.', cues:[[0,'접수'],[6.8,'채혈 진입'],[13.1,'업무 복귀'],[20.7,'퇴근 전환']]},
+ {id:'clinic',group:'근무',title:'첫 번호표',sound:'동네 의원 · 88 BPM',duration:65,about:'일렉피아노와 가벼운 브러시가 데스크의 속도를 잡습니다. 첫 선율이 한 번 지나가면 빈 마디가 늘어나, 환자가 뜸할 때도 음악이 일을 재촉하지 않습니다.'},
+ {id:'ward',group:'근무',title:'인계장 사이로',sound:'종합병원·대학병원 주간 / 저녁 · 96 BPM',duration:60,about:'짧은 기타 음이 건반 사이를 오갑니다. 여러 사람이 한 문장을 나눠 읽듯 두 악기가 역할을 바꾸면서도 템포는 일정합니다.'},
+ {id:'night',group:'근무',title:'새벽 스테이션',sound:'야간 병동·중환자실 · 64 BPM',duration:30,about:'드럼을 덜고 숨처럼 부푸는 화음 위에 낮은 건반을 띄웠습니다. 모니터 경보처럼 반복되는 고음 없이, 늦은 시간에도 사람이 곁에 있다는 느낌을 남깁니다.'},
+ {id:'focus',group:'처치와 이야기',title:'손끝이 멈추는 동안',sound:'채혈·기습 질문 · 접수곡과 같은 88 BPM',duration:65,about:'첫 번호표에서 멜로디, 베이스, 브러시를 덜어 낸 같은 길이의 반주입니다. 정답이나 스톱 타이밍을 암시하는 소리는 넣지 않았습니다.'},
+ {id:'story',group:'처치와 이야기',title:'대답을 기다리는 의자',sound:'인물 대화 · 72 BPM · 3박자',duration:20,about:'DAY 69에 아이가 별의 뜻을 말하는 장면을 떠올리며 썼습니다. 첫 구절이 질문처럼 끝난 뒤 두 마디 가까이 쉬어, 아이의 대답이 먼저 들릴 자리를 마련합니다.'},
+ {id:'home',group:'퇴근 후',title:'신발 끈을 풀면',sound:'집에서 쉬기 · 72 BPM',duration:27,about:'근무 중 들렸던 미–라–파♯가 느슨한 나일론 기타로 돌아옵니다. 문을 닫고 신발을 벗는 동안 손가락으로 한 줄씩 짚는 느낌입니다.'},
+ {id:'diary',group:'퇴근 후',title:'오늘 날짜 아래 한 줄',sound:'일기 쓰기 · 66 BPM · 3박자',duration:33,about:'펠트 피아노의 첫 세 음을 세 마디에 걸쳐 천천히 펼칩니다. 무엇을 적을지 생각하다 한 줄을 쓰는 호흡입니다.'},
+ {id:'friend',group:'퇴근 후',title:'수진이 먼저 온 테이블',sound:'친구와 한 끼 · 94 BPM',duration:20,about:'기타가 살짝 엇박으로 말을 걸면 베이스와 브러시가 자리를 내줍니다. 병원을 벗어나 친구와 드디어 자기 속도로 이야기하는 장면입니다.'}
+];
+const $=id=>document.getElementById(id);
+const audio=$('audio');
+const buttons=new Map();
+function play(){
+  audio.play().catch(err=>{if(err.name!=='AbortError')$('error').textContent='재생 단추를 다시 눌러 주세요.';});
+}
+let loadVersion=0, comparisonUrl=null;
+async function select(id,start=false){
+  const version=++loadVersion;
+  audio.pause();
+  if(comparisonUrl){URL.revokeObjectURL(comparisonUrl);comparisonUrl=null;}
+
+  const t=tracks.find(row=>row.id===id)||tracks.find(row=>row.id==='shift-to-home');
+  $('meta').textContent=t.sound;$('title').textContent=t.title;$('context').textContent=t.about;$('error').textContent='';
+  const file=t.id+'.wav'; audio.setAttribute('aria-label',t.title);
+  $('download').href=file;$('loop').checked=audio.loop=!t.cues && !t.once;
+  for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key===t.id));
+  $('cues').replaceChildren();
+  for(const [seconds,label] of t.cues||[]){
+    const b=document.createElement('button');b.textContent=label;
+    b.disabled=true; b.onclick=()=>{audio.currentTime=seconds;play();};$('cues').append(b);
+  }
+  let source=file;
+  // Some static preview servers do not serve byte ranges. A local object URL
+  // makes all six cuts seekable as soon as the comparison is ready.
+  if(t.cues && /^https?:$/.test(location.protocol)){
+    try{
+      const response=await fetch(file);
+      if(response.ok){
+        const clip=await response.blob();
+        if(version!==loadVersion)return;
+        source=comparisonUrl=URL.createObjectURL(clip);
+      }
+    }catch{ /* The native player can still open the original source. */ }
+  }
+  if(version!==loadVersion)return;
+  audio.onloadedmetadata=()=>{
+    for(const button of $('cues').children)button.disabled=false;
+  };
+  audio.src=source;
+  if(start)play();
+}
+for(const group of new Set(tracks.map(t=>t.group))){
+  const section=document.createElement('section');section.className='group';
+  const h=document.createElement('h3');h.textContent=group;section.append(h);
+  for(const t of tracks.filter(row=>row.group===group)){
+    const b=document.createElement('button'),name=document.createElement('span'),title=document.createElement('b'),sub=document.createElement('small'),time=document.createElement('time');
+    b.className='track';title.textContent=t.title;sub.textContent=t.sound;time.textContent=Math.floor(t.duration/60)+':'+String(t.duration%60).padStart(2,'0');
+    name.append(title,sub);b.append(name,time);b.onclick=()=>{history.replaceState(null,'','#'+t.id);select(t.id,true);};
+    section.append(b);buttons.set(t.id,b);
+  }
+  $('sets').append(section);
+}
+$('loop').onchange=()=>{audio.loop=$('loop').checked;};
+audio.addEventListener('error',()=>{$('error').textContent='음원을 열지 못했습니다. WAV 저장으로 파일을 확인해 주세요.';});
+window.addEventListener('hashchange',()=>select(location.hash.slice(1)));
+select(location.hash.slice(1));
+</script></body></html>

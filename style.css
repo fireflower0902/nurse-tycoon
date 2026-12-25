@@ -152,7 +152,7 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .sbtn.phone.ringing .pin::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--coral); animation: ripple 1s infinite; }
 
 /* 환자 머리 위 배지 */
-.po { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 4px; }
+.po { min-width: 44px; min-height: 44px; justify-content: flex-end; pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 4px; }
 .badge-ic {
   width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--c, var(--mint));
   display: flex; align-items: center; justify-content: center; font-size: 14px;
@@ -677,10 +677,37 @@ button.primary.danger { background: #e53935; box-shadow: 0 8px 20px rgba(229,57,
 .needle { transition: background .15s; }
 .needle.hit { background: #12a37e; box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 12px rgba(18,163,126,.8); }
 .needle.hit::after { border-top-color: #12a37e; }
-.needle.miss { background: #e53935; box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 12px rgba(229,57,53,.7); animation: needleShake .3s; }
+.needle.miss { background: #e53935; box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 12px rgba(229,57,53,.7); }
 .needle.miss::after { border-top-color: #e53935; }
 .zone.hit { background: rgba(53,196,138,.85); }
 .zone.miss { box-shadow: inset 0 0 0 2px rgba(229,57,53,.7); }
 #btn-blood-stop:disabled { opacity: .55; }
 #btn-blood-stop { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-@keyframes needleShake { 25% { margin-left: -5px; } 75% { margin-left: 1px; } }
+
+#hospital-intro { margin: 12px 0 20px; line-height: 1.65; color: var(--ink-2); }
+.howto[hidden], .ward-shift .tl-lunch, .ward-shift .tl-mark.close,
+.ward-shift .rail .chart, .ward-shift .rail .phone, .ward-shift .sbtn.shot, .ward-shift .tray { display: none; }
+.po.raised-bed { translate: 0 -44px; }
+.care-badge { display: inline-block; padding: 4px 6px; border-radius: 7px; background: #213e50; color: white; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.po.queued .care-badge { outline: 2px solid #36bf99; }
+.po.by-mate .care-badge { outline: 2px solid #458bf2; }
+.ward-list { display: grid; gap: 5px; }
+.ward-list button { display: flex; justify-content: space-between; align-items: center; padding: 10px; min-height: 44px; border-radius: 8px; background: #e8f3f1; font-size: 13px; }
+.ward-list button:disabled { color: #63736e; background: #edf0ef; }
+
+.scene-link { color: #244d50; background: #e6f2ee; border: 1px solid #b7d6cc; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; }
+.scene-link[hidden] { display: none; }
+#shift-watch { align-self: flex-start; }
+
+.cs-btns { flex: none; }
+#cs-skip { white-space: nowrap; }
+#cs-title { background: rgba(20, 46, 44, .74); margin-right: 8px; }
+@media (max-width: 600px) {
+  #cs-sound-hint { position: absolute; right: 0; top: calc(100% + 6px); }
+}
+
+#eve-recovery { margin: 10px 0; color: var(--ink); background: #e7f3ee; border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.6; }
+
+.bgm-switch { cursor: pointer; font: inherit; font-size: 12px; font-weight: 650; color: #31564e; background: #e6f1ec; border: 1px solid #acc7bb; border-radius: 12px; padding: 6px 10px; margin: 4px 0; white-space: nowrap; }
+.bgm-switch[aria-pressed="false"] { color: #535e5a; background: #f1f1ed; }
+.cs-btns .bgm-switch { margin: 0; color: white; background: rgba(20,46,44,.74); border-color: transparent; }
