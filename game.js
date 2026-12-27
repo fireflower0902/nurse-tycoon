@@ -2567,7 +2567,7 @@ function endDay() {
   for (const iv of invests) extra += `<div class="invest">${icon('sparkle')}<span>의원 매출이 늘어 원장님이 투자했어요: <b>${iv}</b></span></div>`;
   const nextEp = assignment(save.day + 1);
   if (nextEp && nextEp.stage !== S.episode?.stage) extra += `<div class="invest"><span>다음 발령 · <b>${hospitals[nextEp.stage - 1]} ${nextEp.unit}</b></span></div>`;
-  if (save.day === campaignLength) extra += '<div class="invest"><b>90일 커리어 완주</b> · 내일부터 대학병원에서 자유 근무를 이어갑니다.</div>';
+  if (save.day === campaignLength) extra += '<div class="invest"><b>90일 커리어 완주</b> · 다음은 대학병원 자유 근무 또는 번외편 <a href="dispatch.html">한울역 검사소</a> · <a href="school.html">해솔초 보건실</a>입니다.</div>';
   $('#res-extra').innerHTML = extra;
   $('#screen-result').classList.remove('hidden');
 }
@@ -2690,6 +2690,11 @@ function sleepAndNext() {
   bgm.setScene(r.day <= stageLength ? music[eveChoice] || null : null);
   playScene(eve, () => {
     bgm.setScene(null);
+    if (r.day === campaignLength && !reviewDay) {
+      refreshStartButton();
+      $('#screen-start').classList.remove('hidden');
+      return;
+    }
     playStory(briefDoc, openBrief);
   });
 }

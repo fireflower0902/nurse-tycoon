@@ -1,0 +1,38 @@
+* { box-sizing:border-box }
+body { margin:0; color:#112f40; background:#12343f; font:15px/1.5 system-ui,sans-serif; word-break:keep-all; letter-spacing:-.03em }
+main { max-width:520px; margin:auto; height:100dvh; display:flex; flex-direction:column; background:#d3ebe9 }
+header { display:flex; justify-content:space-between; align-items:center; padding:calc(6px + env(safe-area-inset-top)) 12px 6px; background:#fafbf5; font-size:14px }
+a, button { font:inherit; font-weight:750; color:inherit; border:0; text-decoration:none; cursor:pointer; touch-action:manipulation }
+button { border-radius:13px; min-height:44px; padding:8px 12px; background:#e2efef }
+button:active { transform:scale(.98) }
+button:disabled { opacity:.47; cursor:default }
+header button,header a { font-size:13px; background:transparent; padding:10px 4px }
+#square { flex:1; position:relative; min-height:0; overflow:hidden }
+canvas { display:block; width:100%;height:100% }
+#sky { position:absolute; inset:12px 12px auto; display:flex; justify-content:space-between; align-items:center; pointer-events:none }
+#sky span { font-size:13px; font-weight:800; background:#123746; color:white; border-radius:20px; padding:6px 12px }
+#sky button { pointer-events:auto; background:#fff; font-size:13px }
+#panel { padding:20px 21px max(16px,env(safe-area-inset-bottom)); background:#fffef8; max-height:62dvh; overflow:auto; border-radius:25px 25px 0 0; margin-top:-16px; z-index:1; box-shadow:0 -6px 24px #173c4b16 }
+h1 { margin:5px 0 10px; font-size:clamp(22px,6vw,29px); line-height:1.22; letter-spacing:-.06em }
+p { margin:9px 0 14px }
+small { font-size:13px; color:#476474 }
+.kicker { color:#087067; font-size:13px; font-weight:850 }
+.note { border-left:4px solid #f6bc43; padding:3px 12px; font-size:14px }
+.row { display:flex; align-items:center; justify-content:space-between; gap:7px }
+.go { background:#103b47; color:white; flex:1; min-height:50px }
+.row + .row, .action { margin-top:12px }
+.grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:16px 0 }
+.grid button { padding:4px; font-size:14px }
+.done { color:#156b61; background:#d1f2e1 }
+.selected { color:white; background:#136b75 }
+.lanes { display:grid;grid-template-columns:repeat(3,1fr); gap:7px; margin:10px 0 }
+.lanes button { padding:9px 2px; font-size:14px; position:relative; overflow:hidden }
+.lanes b { display:block;font-size:23px }
+.lanes em { display:block; font:600 12px system-ui }
+.lanes i { position:absolute; bottom:0;left:0;height:5px;background:#e69e2d }
+.lanes .mine { background:#ffdd83; color:#372a16 }
+.lanes .partner { background:#d2e4ff; color:#134d9a }
+meter { width:100%;height:15px }
+#tip { font-size:14px; min-height:2.9em; margin:6px 0 }
+#error:not(:empty) { padding:8px; background:#ffe6a7; color:#70360b }
+@media(max-height:740px) { #panel {padding:14px 15px} body {font-size:14px} p {margin:7px 0} }
