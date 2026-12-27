@@ -1,4 +1,4 @@
-import {days,memoryFor,exercises} from './school-days.js';
+import {days,memoryFor,exercises} from './school-days.js?v=27';
 import {newShift,advance,schedule,ready,taskName,duties,plans} from './school-shift.js';
 import {schoolRoom} from './school-room.js';
 import {BackgroundMusic} from './bgm.js';
@@ -49,9 +49,9 @@ function calendar(){
   const unlocked=nextDay().number;
   const count=Object.keys(records).length;
   show('calendar','해솔초 · 출석부',`
-    <div class="kicker">${preview?'개발 체험 · 저장 안 함':count+'일 완료 · 정시 퇴근 '+Object.values(records).filter(r=>r.onTime).length+'회'}</div>
+    <div class="kicker">${preview?'개발 체험 · 저장 안 함':count+'편 완료 · 정시 퇴근 '+Object.values(records).filter(r=>r.onTime).length+'회'}</div>
     <h1>선생님, 내일도 계세요?</h1>
-    <small>학기 중 기억에 남은 30일을 담았어요. 날짜를 누르면 그날의 이야기가 열려요.</small>
+    <small>3월 첫 출근부터 이듬해 2월 졸업식까지, 기억에 남은 이야기 30편을 담았어요.</small>
     <div class="grid">${days.map(d=>`<button data-day="${d.number}" class="${d===day?'selected':records[d.number]?'done':''}" ${!preview&&d.number>unlocked?'disabled':''}>${d.number}</button>`).join('')}</div>
     <small>다시 플레이하면 이후 이야기에서 새 선택을 기억해요.</small>`);
   for(const b of panel.querySelectorAll('[data-day]'))b.onclick=()=>brief(days[b.dataset.day-1]);
@@ -60,8 +60,8 @@ function brief(d){
   day=d;
   shift=null;
   const memory=memoryFor(day.number,records);
-  show('brief',preview?'체험 · 저장 안 함':'첫 학기 · '+day.chapter,`
-    <div class="row"><span class="kicker">DAY ${d.number}/30 · ${d.chapter}</span><button id="days">출석부</button></div>
+  show('brief',preview?'체험 · 저장 안 함':'첫해 · '+day.chapter,`
+    <div class="row"><span class="kicker">${d.episode} · ${d.month}월 · ${d.chapter}</span><button id="days">출석부</button></div>
     <h1>${d.title}</h1>
     ${memory?`<small>${memory}</small>`:''}
     <p>${d.intro}</p>
@@ -154,7 +154,7 @@ function update(){
   const s=shift;
   const left=Math.ceil(s.limit-s.time);
   const pending=key=>s.queue.includes(key)||s.active?.key===key;
-  text(sky.firstChild,`DAY ${day.number} · ${left>0?'하교까지 '+left+'초':'방과 후 +'+Math.abs(left)+'초'}`);
+  text(sky.firstChild,`${day.episode} · ${left>0?'하교까지 '+left+'초':'방과 후 +'+Math.abs(left)+'초'}`);
   const outside=s.students.filter(p=>p.tasks.length&&p.arrival<=s.time&&p.slot<0).length;
   text($('#count'),`교실 복귀 ${s.done}/${day.count}명${outside?' · 복도 '+outside+'명':''}`);
   for(const p of s.students){
@@ -196,7 +196,7 @@ function update(){
   text($('#hint'),upcoming?'다음 방문 '+Math.ceil(upcoming.arrival-s.time)+'초 뒤 · '+plans[s.plan][1]:'마지막 방문까지 도착했어요. 기록과 학교 업무를 확인하세요.');
 }
 function conversation(){
-  show('talk','보건실 · 시간이 멈췄어요',`<div class="kicker">DAY ${day.number} · ${day.title}</div>
+  show('talk','보건실 · 시간이 멈췄어요',`<div class="kicker">${day.episode} · ${day.title}</div>
     <h1>잠깐 나눈 이야기</h1><p class="reply">${day.question}</p>
     ${day.choices.map(([answer],i)=>`<button class="answer" data-choice="${i}">${answer}</button>`).join('')}`);
   for(const b of panel.querySelectorAll('[data-choice]')) b.onclick=()=>{shift.choice=Number(b.dataset.choice);work();};
@@ -207,11 +207,11 @@ function finish(){
   records[day.number]={choice:s.choice,onTime:onTime||!!records[day.number]?.onTime};
   save();
   const last=day.number===days.length;
-  show('finish','해솔초 · 퇴근길',`<div class="kicker">DAY ${day.number} · ${onTime?'정시 퇴근':'방과 후 '+Math.ceil(s.time-s.limit)+'초'}</div>
-    <h1>${last?'첫 학기를 마치며':day.title}</h1>
+  show('finish','해솔초 · 퇴근길',`<div class="kicker">${day.episode} · ${onTime?'정시 퇴근':'방과 후 '+Math.ceil(s.time-s.limit)+'초'}</div>
+    <h1>${last?'지우의 졸업식, 나의 첫해':day.title}</h1>
     <p class="reply">${day.choices[s.choice][1]}</p>
     <p class="note">학생 ${s.done}명 복귀 · 일지 작성 완료<br>${day.duty} 완료 · 가장 긴 첫 대기 ${Math.ceil(s.maxWait)}초</p>
-    <small>${preview?'체험 기록은 이 창을 닫으면 사라져요.':last?'해솔초 보건실 30일을 모두 마쳤어요.':'이 브라우저의 보건실 수첩에 기록해요.'}</small>
+    <small>${preview?'체험 기록은 이 창을 닫으면 사라져요.':last?'해솔초 보건실 30편을 모두 마쳤어요.':'이 브라우저의 보건실 수첩에 기록해요.'}</small>
     <div class="row action"><button id="days">출석부</button><button class="go" id="next">${last?'본편으로 돌아가기':'다음 등교'}</button></div>`);
   $('#days').onclick=calendar;
   $('#next').onclick=()=>{if(last)location.href='./';else brief(days[day.number]);};

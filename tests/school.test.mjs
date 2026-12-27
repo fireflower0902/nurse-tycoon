@@ -50,3 +50,14 @@ test('incoming pupils and repeat taps cannot reserve duplicate tasks',()=>{
   assert.ok(schedule(s,'log'));
   assert.equal(s.queue.length,0);
 });
+
+test('school episodes run from the first spring to graduation the next February',()=>{
+  const months=days.map(d=>d.month<3?d.month+12:d.month);
+  assert.deepEqual(months,[...months].sort((a,b)=>a-b));
+  assert.equal(months[0],3);
+  assert.equal(months.at(-1),14);
+  assert.match(days[14].intro,/여름방학/);
+  assert.match(days[15].intro,/개학/);
+  assert.equal(days.at(-1).episode,'EP. 30');
+  assert.match(days.at(-1).intro,/졸업식.*지우/);
+});

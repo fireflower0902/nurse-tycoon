@@ -44,7 +44,7 @@ function brief() {
   music.setScene(null);
   state=null;
   const [weather, description]=conditions[day.type];
-  show(`<div class="row"><div class="kicker">파견 ${day.day}/30 · ${day.chapter}</div><button id="days">근무표</button></div>
+  show(`<div class="row"><div class="kicker">파견 ${String(day.day).padStart(2,'0')}/30 · ${day.chapter}</div><button id="days">근무표</button></div>
     <h1>${day.title}</h1><p>${day.intro}</p>
     <p class="note"><b>${weather} · ${day.count}명 · ${day.seconds}초</b><br>${description}</p>
     <small>파견 20만 + 위험수당 5만 · ${preview?'체험은 저장되지 않아요':records[day.day]?'이미 정산한 회차예요':'본편과 별도로 저장돼요'}</small>
@@ -233,7 +233,7 @@ function update() {
   const s=state;
   const arrival=day.type==='rush' && s.time>=15 && s.time<25;
   const notice=arrival ? (s.time<20?' · 열차 곧 도착':' · 2차 인파') : '';
-  setText(sky.firstChild, `DAY ${day.day} · ${Math.ceil(day.seconds-s.time)}초 남음${notice}`);
+  setText(sky.firstChild, `파견 ${String(day.day).padStart(2,'0')} · ${Math.ceil(day.seconds-s.time)}초 남음${notice}`);
   setText($('#goal'), `귀가 ${s.done}/${day.count}명 · 목표 ${s.target}명`);
   setText($('#heat'), '더위 '+Math.floor(s.heat));
   $('meter').value=s.heat;
@@ -264,7 +264,7 @@ function finish() {
   }
   music.setScene('diary');
   const end=day.day===30;
-  show(`<div class="kicker">${day.day}일차 · 귀가 ${s.done}명 · 남은 인계 ${day.count-s.done}명</div>
+  show(`<div class="kicker">파견 ${String(day.day).padStart(2,'0')} · 근무일지 · 귀가 ${s.done}명 · 남은 인계 ${day.count-s.done}명</div>
     <h1>${success?end?'서른 번의 근무를 마치며':'오늘의 근무를 마쳤어요':'목표까지 '+(s.target-s.done)+'명'}</h1>
     ${s.memory ? `<p class="note">${s.memory}</p>` : ''}
     <p>${success?day.ending:'윤 선생이 가장 긴 줄을 짚었다. “다음엔 한쪽에 두 분쯤 기다릴 때 미리 옮겨 볼까요?”'}</p>

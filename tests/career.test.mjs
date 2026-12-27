@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendar, stageLength, campaignLength } from '../career-story.js';
+import { calendar, stageLength, campaignLength, episodeLabel } from '../career-story.js';
 import { assignment, migrateCareer } from '../hospital.js';
 
-test('90 consecutive story days follow the playable hospital and shift calendar', () => {
+test('90 career episodes follow the playable hospital and shift calendar', () => {
   assert.equal(stageLength, 30);
   assert.equal(campaignLength, 90);
   assert.equal(calendar.length, campaignLength);
@@ -60,4 +60,21 @@ test('playable interludes and the offline review use the same dialogue and eveni
       assert.ok(!step.focus || step.focus === 'prop' || actors.includes(step.focus));
     }
   }
+});
+
+test('local episode numbers preserve global links, tenure and free play', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const html = await readFile(new URL('../story-review.html', import.meta.url),'utf8');
+  const book = JSON.parse(html.split('id="source">')[1].split('</script>')[0]);
+  const dev = await readFile(new URL('../developer.html', import.meta.url),'utf8');
+  for (const [i,chapter] of calendar.entries()) {
+    assert.equal(episodeLabel(i+1), 'EP. '+String(i%30+1).padStart(2,'0'));
+    assert.ok(chapter.tenure && chapter.careerMonths >= (calendar[i-1]?.careerMonths ?? 0));
+    assert.equal(book.days[i].episode, chapter.episode);
+    assert.equal(book.days[i].tenure, chapter.tenure);
+    assert.ok(dev.includes(`<summary>${chapter.episode} · ${chapter.tenure} · ${chapter.title}</summary>`));
+    assert.ok(dev.includes(`href="index.html?day=${i+1}">${chapter.episode} 플레이`));
+  }
+  assert.deepEqual([30,60,90].map(day=>calendar[day-1].careerMonths),[18,54,114]);
+  assert.equal(episodeLabel(91),'자유 근무 1');
 });

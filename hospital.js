@@ -1,10 +1,10 @@
-import { stageLength, campaignLength } from './career-story.js';
+import { stageLength, campaignLength } from './career-story.js?v=27';
 // 근무표 순서가 커리어의 진행 순서다. 마지막 순환부터는 대학병원에 계속 근무한다.
 export const hospitals = ['햇살내과의원', '새봄종합병원', '한빛대학병원'];
 export const episodes = [
   {
     id: 'outpatient', unit: '외래센터', shift: '주간', start: 9, patients: 0, color: '#21796d',
-    title: '두 개의 창구', intro: '의원에서 보낸 한 달이 끝났다. 새봄종합병원 첫 발령은 외래센터다.',
+    title: '두 개의 창구', intro: '의원에서 보낸 1년 반이 끝났다. 새봄종합병원 첫 발령은 외래센터다.',
     dialogue: '여기선 원무과가 접수와 수납을 맡아요. 진료가 끝난 분을 불러 처방전을 건네고 다음 장소를 안내해 주세요.',
     guide: '진료가 끝난 환자의 서류 배지를 탭해 간호사 데스크에서 처방전을 전달하세요. 이후 처치를 마치면 원무과에서 수납해요.',
     tasks: [],

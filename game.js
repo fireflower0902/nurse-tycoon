@@ -4,9 +4,9 @@
  * ========================================================= */
 import * as THREE from 'three';
 import { BackgroundMusic } from './bgm.js';
-import { hospitals, assignment, bedsidePlan, migrateCareer, arrivalInterval } from './hospital.js?v=20';
-import { stageLength, campaignLength, calendar } from './career-story.js';
-import { afterWork, recovery } from './evenings.js';
+import { hospitals, assignment, bedsidePlan, migrateCareer, arrivalInterval } from './hospital.js?v=27';
+import { stageLength, campaignLength, calendar, episodeLabel } from './career-story.js?v=27';
+import { afterWork, recovery } from './evenings.js?v=27';
 import { shiftScenes } from './shift-scenes.js';
 import { icon, hydrateIcons, EMOJI_ICON } from './icons.js?v=17';
 import { box, cyl, sph, mesh, makeChibi, makeNurse, makeLead, makeDoctor, makePatientModel, heldItemMesh, setPose, animateChibi, CHAR_SCALE } from './models.js?v=17';
@@ -71,11 +71,11 @@ const DOCTORS = [
   { id: 'creep', name: '대진 정선생', trait: '선 넘는 농담', desc: '원장님 학회 날. 불쾌한 말을 던져요. 선을 그을지, 넘길지…', examMul: 1, errandMul: 1.2, harass: true, look: { hair: '#3a3a3a', hairLen: 0.45, glasses: false, tie: '#7a1f3d' } },
 ];
 const RANKS = [
-  { name: '신규 간호사', wage: 11500, need: 0 },
-  { name: '간호사', wage: 12300, need: 250 },
-  { name: '책임간호사', wage: 13500, need: 650 },
-  { name: '주임간호사', wage: 15000, need: 1300 },
-  { name: '수간호사', wage: 17000, need: 2200 },
+  { name: '신규 간호사', wage: 11500, need: 0, months: 0 },
+  { name: '간호사', wage: 12300, need: 250, months: 3 },
+  { name: '책임간호사', wage: 13500, need: 650, months: 24 },
+  { name: '주임간호사', wage: 15000, need: 1300, months: 54 },
+  { name: '수간호사', wage: 17000, need: 2200, months: 90 },
 ];
 const HOMES = [
   { name: '고시원', cost: 0, max: 100, recS: 55, recM: 35, desc: '창문 없는 2평' },
@@ -103,7 +103,7 @@ const INVEST = [
   { rev: 2000000, key: 'heatBeds', text: '핫팩 침대 1대 추가' },
 ];
 const LEAD_DEF = { name: '한 팀장' };
-// 후배 동료: DAY 3 박 선생, DAY 5 이 선생 입사
+// 후배 동료: EP. 03 박 선생, 종합병원 EP. 01 이 선생 합류
 const MATE_DEFS = [
   { name: '박 선생', from: 3, look: { tired: false, hair: '#6b3f2a', top: '#9ec9f0', pants: '#86b9e8', style: 'pony' } },
   { name: '이 선생', hospitalHire: true, look: { tired: false, hair: '#1d1d1d', top: '#f4b6c2', pants: '#eaa0b0', style: 'short' } },
@@ -934,7 +934,8 @@ function newDay(doc) {
   DESK_SLOTS.forEach((s) => (s.owner = null));
   if (S.mods.noLead) { lead.state = 'off'; lead.ch.g.visible = false; S.directiveAt = 1e9; }
   updateCharts(); renderHands(); renderQueue();
-  el.day.textContent = day;
+  el.day.previousElementSibling.textContent = day > campaignLength ? '자유' : 'EP.';
+  el.day.textContent = String(calendar[day-1]?.localDay ?? day-campaignLength).padStart(2,'0');
   phoneBtn.classList.remove('ringing');
   errandOv.style.display = 'none'; choreOv.style.display = 'none';
   applyHospitalLayout(S.episode);
@@ -1891,7 +1892,7 @@ function openMates() {
       ? `<div class="mate-row locked"><span class="mate-av">${icon('megaphone')}</span><span class="mate-name">${m.name}<small>${m.state === 'off' ? '오늘 연차' : m.state === 'lunch' ? '점심 중' : m.cur ? taskLabel(m.cur.a) : dist(m.pos, SP.assist) < 0.5 ? '진료실 보조 중' : '대기 중'}</small></span><span class="lock-tag">상사 · 지정 불가</span></div>`
       : `<div class="mate-row"><span class="mate-av">${icon('users')}</span><span class="mate-name">${m.name}<small>${m.state === 'lunch' ? '점심 중' : m.cur ? taskLabel(m.cur.a) : '대기 중'}</small></span>
       <div class="focus-seg" data-mate="${i}">${Object.entries(focusOptions(S.episode)).map(([k, v]) => `<button data-focus="${k}" class="${m.focus === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>`).join('')}
-    ${mates.length < 2 ? '<p class="sub2">아직 후배가 없어요. DAY 3에 박 선생이 입사해요.</p>' : ''}`;
+    ${mates.length < 2 ? '<p class="sub2">아직 후배가 없어요. EP. 03에 박 선생이 입사해요.</p>' : ''}`;
   el.sheet.classList.remove('hidden');
 }
 el.sheet.addEventListener('click', (e) => {
@@ -2481,6 +2482,26 @@ function frame(ts) {
 
 // ================= 하루 끝 → 결과 → 퇴근 후 → 브리핑 =================
 let dayResult = null;
+// Each episode pays for one playable shift. Milestones add only the net savings
+// from the intervening period, once, with the same settlement as the shift.
+function careerRaise(day) {
+  if(day >= 61) return 2500;
+  if(day >= 31) return 1500;
+  return day >= 25 ? 500 : 0;
+}
+function careerSettlement(day) {
+  const events = {
+    5: ['첫 월급', 100000],
+    20: ['명절 상여금', 100000],
+    25: ['연봉 협상 · 시급 500원 인상', 150000],
+    30: ['의원 퇴직 정산', 200000],
+    45: ['새봄 근속 1년', 200000],
+    60: ['새봄 퇴직 정산', 300000],
+    80: ['한빛 근속 3년', 300000],
+  };
+  const event = events[day];
+  return event && {label:event[0], net:event[1]};
+}
 function endDay() {
   if (S.ended) return;
   S.ended = true;
@@ -2498,13 +2519,16 @@ function endDay() {
   save.rating = clamp(save.rating, 0, 5);
   const dRating = save.rating - st.startRating;
   const rank = RANKS[save.rank];
-  const wage = rank.wage * PAID_HOURS;
+  const rate = rank.wage + careerRaise(save.day);
+  const wage = rate * PAID_HOURS;
+  const settlement = careerSettlement(save.day);
+  const savings = settlement?.net ?? 0;
   let bonus = 0;
-  if (save.rating >= 3.4 && st.served >= 14) bonus = (S.doc.kind ? 2 : 1) * 10000 * (st.served >= 22 ? 2 : 1);
-  save.money += wage + bonus;
-  save.revenue += st.revenue;
+  if (!S.episode && save.rating >= 3.4 && st.served >= 14) bonus = (S.doc.kind ? 2 : 1) * 10000 * (st.served >= 22 ? 2 : 1);
+  save.money += wage + bonus + savings;
+  if (!S.episode) save.revenue += st.revenue;
   const invests = [];
-  while (save.investIdx < INVEST.length && save.revenue >= INVEST[save.investIdx].rev) {
+  while (!S.episode && save.investIdx < INVEST.length && save.revenue >= INVEST[save.investIdx].rev) {
     const iv = INVEST[save.investIdx++];
     if (iv.key === 'tv') save.clinic.tv = 1; else save.clinic[iv.key] = Math.min(4, save.clinic[iv.key] + 1);
     invests.push(iv.text);
@@ -2512,13 +2536,15 @@ function endDay() {
   const pts = Math.max(-30, Math.round(st.served * 8 + Math.max(0, dRating) * 60 + st.evalAdj - st.incidents * 40 - st.angry * 6));
   save.evalPts = Math.max(0, save.evalPts + pts);
   let promoted = null;
-  if (save.rank < RANKS.length - 1 && save.evalPts >= RANKS[save.rank + 1].need) { save.rank++; promoted = RANKS[save.rank]; }
+  const experience = calendar[save.day-1]?.careerMonths ?? calendar.at(-1).careerMonths;
+  const next = RANKS[save.rank + 1];
+  if (next && experience >= next.months && save.evalPts >= next.need) { save.rank++; promoted = RANKS[save.rank]; }
   save.stamina = S.body.stamina; save.mental = S.body.mental;
   dayResult = { day: save.day, docId: S.doc.id, overtime, chartOT, early, restMin, wage, bonus, invests, pts, promoted, sceneSeen: S.sceneSeen, report: false, st, dinner: !!S.mods.dinner };
   save.pendingEvening = dayResult;
   persist();
 
-  $('#res-eyebrow').textContent = `DAY ${save.day} 퇴근 기록 · ${S.doc.name}(${S.doc.trait})`;
+  $('#res-eyebrow').textContent = `${episodeLabel(save.day)} 근무일지 · ${calendar[save.day-1]?.tenure || S.doc.trait} · ${S.doc.name}`;
   $('#res-title').textContent = overtime + chartOT ? `야근 ${overtime + chartOT}분 하고 퇴근…` : '정시 퇴근 성공!';
   const stat = (label, val, bad) => `<div class="stat ${bad ? 'bad' : ''}"><small>${label}</small><b>${val}</b></div>`;
   const ward = S.episode?.patients;
@@ -2541,11 +2567,12 @@ function endDay() {
   if (S.episode && !ward) metrics.unshift(stat('간호사 데스크 처방전 전달', st.rx + '건'));
   $('#res-stats').innerHTML = metrics.join('') + `<div class="labor" style="grid-column: 1 / -1">
       <h4>${icon('won')}오늘의 급여 명세</h4>
-      <div class="lrow"><span>시급 ${won(rank.wage)} × ${PAID_HOURS}시간 (최저 ${won(MIN_WAGE_2026)})</span><b>${won(wage)}</b></div>
+      <div class="lrow"><span>시급 ${won(rate)} × ${PAID_HOURS}시간 (최저 ${won(MIN_WAGE_2026)})</span><b>${won(wage)}</b></div>
       ${bonus ? `<div class="lrow"><span>원장님 금일봉</span><b>${won(bonus)}</b></div>` : ''}
       <div class="lrow"><span>야근수당 (조기출근 ${early}·야근 ${overtime}·기록 ${chartOT}분)</span><b>₩0</b></div>
       <div class="lrow"><span>휴게시간 사용 (법정 60분)</span><b>${restMin}분</b></div>
-      <div class="lrow total"><span>오늘 입금 · 공짜 노동 ${early + overtime + chartOT}분</span><b>${won(wage + bonus)}</b></div>
+      ${settlement ? `<div class="lrow"><span>${settlement.label} · 생활비 제외 저축</span><b>+${won(savings)}</b></div>` : ''}
+      <div class="lrow total"><span>오늘 입금 · 무급 근무 ${early + overtime + chartOT}분</span><b>${won(wage + bonus + savings)}</b></div>
     </div>`;
   if (ward) $('#res-title').textContent = st.served === ward ? '모든 침상 인계 완료' : '교대 시간 · 남은 업무 인계';
   if (!ward && save.day === 1 && st.served) $('#res-title').textContent = `첫 근무 완료 · ${st.served}명 진료`;
@@ -2560,14 +2587,14 @@ function endDay() {
   if (st.harass) badges.push(['불쾌한 말을 들은 날', false]);
   if (S.mods.dinner) badges.push(['퇴근 후 회식… (회복량 감소)', false]);
   $('#res-badges').innerHTML = badges.map(([tx, g]) => `<span class="badge ${g ? 'good' : ''}">${tx}</span>`).join('');
-  const next = RANKS[save.rank + 1];
+
   let extra = '';
-  if (promoted) extra += `<div class="promo up"><h4>${icon('medal')}승진! ${promoted.name}</h4><small>시급이 ${won(promoted.wage)}(으)로 올랐어요${save.rank >= 3 ? ' · 팀장님 태움 데미지 절반' : ''}</small></div>`;
-  else if (next) extra += `<div class="promo"><h4>${icon('medal')}승진 심사 · 다음: ${next.name}</h4><div class="pbar2"><i style="width:${clamp(save.evalPts / next.need * 100, 0, 100)}%"></i></div><small>평가 점수 ${save.evalPts} / ${next.need} (오늘 ${pts >= 0 ? '+' : ''}${pts})</small></div>`;
+  if (promoted) extra += `<div class="promo up"><h4>${icon('medal')}승진! ${promoted.name}</h4><small>시급이 ${won(promoted.wage + careerRaise(save.day))}(으)로 올랐어요${save.rank >= 3 ? ' · 팀장님 태움 데미지 절반' : ''}</small></div>`;
+  else if (next) extra += `<div class="promo"><h4>${icon('medal')}승진 심사 · 다음: ${next.name}</h4><div class="pbar2"><i style="width:${clamp(save.evalPts / next.need * 100, 0, 100)}%"></i></div><small>평가 점수 ${save.evalPts} / ${next.need} (오늘 ${pts >= 0 ? '+' : ''}${pts})<br>누적 경력 ${experience} / ${next.months}개월</small></div>`;
   for (const iv of invests) extra += `<div class="invest">${icon('sparkle')}<span>의원 매출이 늘어 원장님이 투자했어요: <b>${iv}</b></span></div>`;
   const nextEp = assignment(save.day + 1);
-  if (nextEp && nextEp.stage !== S.episode?.stage) extra += `<div class="invest"><span>다음 발령 · <b>${hospitals[nextEp.stage - 1]} ${nextEp.unit}</b></span></div>`;
-  if (save.day === campaignLength) extra += '<div class="invest"><b>90일 커리어 완주</b> · 다음은 대학병원 자유 근무 또는 번외편 <a href="dispatch.html">한울역 검사소</a> · <a href="school.html">해솔초 보건실</a>입니다.</div>';
+  if (nextEp && nextEp.stage !== S.episode?.stage) extra += `<div class="invest"><span>다음 근무지 · <b>${hospitals[nextEp.stage - 1]} ${nextEp.unit}</b></span></div>`;
+  if (save.day === campaignLength) extra += '<div class="invest"><b>9년 6개월 · 근무일지 90편 완주</b> · 다음은 대학병원 자유 근무 또는 번외편 <a href="dispatch.html">한울역 검사소</a> · <a href="school.html">해솔초 보건실</a>입니다.</div>';
   $('#res-extra').innerHTML = extra;
   $('#screen-result').classList.remove('hidden');
 }
@@ -2577,11 +2604,11 @@ let eveChoice = null;
 function openEvening() {
   $('#screen-result').classList.add('hidden');
   const r = dayResult, st = r.st;
-  $('#eve-eyebrow').textContent = `DAY ${r.day} · ${HOMES[save.home].name}`;
+  $('#eve-eyebrow').textContent = `${episodeLabel(r.day)} 근무일지 · ${HOMES[save.home].name}`;
   $('#eve-title').textContent = todayAssignment()?.shift === '야간' ? '아침 퇴근, 어떻게 보낼까?' : '퇴근하고 뭘 할까?';
   const lines = [];
   if (st.rude >= 2) lines.push(`오늘 들은 폭언 <b>${st.rude}번</b>. 웃으며 “네~ 죄송합니다” 했지만, 집에 와서도 그 목소리가 맴돈다.`);
-  if (st.taeum) lines.push(`팀장님한테 <b>${st.taeum}번</b> 혼났다. “신규가 간이 크네”라는 말이 계속 떠오른다.`);
+  if (st.taeum) lines.push(`팀장님한테 <b>${st.taeum}번</b> 혼났다. 사람들 앞에서 들은 말이 자꾸 떠오른다.`);
   if (st.quizBad) lines.push('“그것도 몰라? 간호사 맞아?” 원장님 말에 얼굴이 화끈거렸다. 오늘 밤은 책 좀 봐야겠다.');
   if (st.harass) lines.push('대진 선생님의 그 말… 웃어야 했나, 화내야 했나. 아무도 내 편이 아니었다.');
   if (r.overtime + r.chartOT > 30) lines.push(`오늘도 ${r.overtime + r.chartOT}분 공짜 야근. 버스 막차를 겨우 탔다.`);
@@ -2678,8 +2705,8 @@ function sleepAndNext() {
   if (memory) eve.steps.push({ who: 'me', text: memory });
   const closing = {
     30: '박 선생에게서 사진 한 장이 왔다. 빈 의자에서 찍은 수납 표지였다. 답장 대신 웃는 얼굴을 하나 보냈다.',
-    60: '새봄의 아침 팀에서 연락이 왔다. “잘 받았습니다.” 내일은 내가 그 말을 할 차례다.',
-    90: '아침 팀의 “잘 받았습니다”라는 목소리를 떠올렸다. 첫 출근 날 산 신발을 빨아 햇볕에 널었다. 아흔 날이 지났다.',
+    60: '새봄의 아침 팀에서 연락이 왔다. “잘 받았습니다.” 이제 한빛에서 내가 그 말을 할 차례다.',
+    90: '아침 팀의 “잘 받았습니다”라는 목소리를 떠올렸다. 새로 빨아 말린 간호화를 첫 출근 때 쓰던 주머니에 넣었다. 9년 반 전엔 내가 먼저 가도 되는지 묻는 데도 한참이 걸렸다. 오늘은 후배에게 먼저 말했다. “인계 잘 받았어요. 이제 들어가요.”',
   }[save.day];
   if (closing) eve.steps.push({ who: 'narr', text: closing });
   save.day++;
@@ -2788,7 +2815,7 @@ function renderBriefMap(doc, mods) {
       <div><b>~${estPatients()}</b><small>예상 환자</small></div>
     </div>
     <div class="ev-list">${evs.map(([ic, t, w]) => `<span class="ev ${w ? 'warn' : ''}">${icon(ic)}${t}</span>`).join('')}</div>
-    <div class="stage-next">${icon('home')}<span><b>STAGE 1 · 동네 의원</b> — DAY ${(stageLength + 1)}에 <b>새봄종합병원 외래센터</b>로 발령돼요</span></div>`;
+    <div class="stage-next">${icon('home')}<span><b>STAGE 1 · 동네 의원</b> — 1년 6개월을 보내고 <b>새봄종합병원 외래센터</b>로 이직해요</span></div>`;
 }
 function setBriefTab(tab) {
   document.querySelectorAll('#brief-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.btab === tab));
@@ -2822,10 +2849,11 @@ function openBrief() {
   const assignment = todayAssignment();
   applyHospitalLayout(assignment);
   const rank = RANKS[save.rank];
-  $('#brief-eyebrow').textContent = `DAY ${save.day} · ${rank.name} · 시급 ${won(rank.wage)}`;
+  $('#brief-eyebrow').textContent = `${episodeLabel(save.day)} · ${rank.name} · 시급 ${won(rank.wage + careerRaise(save.day))}`;
   $('#brief-title').textContent = assignment ? `${hospitals[assignment.stage - 1]} · ${assignment.unit}` : save.day === 1 ? '첫 출근 · 작전을 세워 보세요' : '출근 전 작전 회의';
-  if (assignment) $('#brief-eyebrow').textContent = `STAGE ${assignment.stage} · DAY ${save.day} · ${shiftLabel(assignment)}`;
-  $('#brief-eyebrow').textContent += ' · ' + (calendar[save.day - 1] ? `병원 ${calendar[save.day - 1].localDay}/30일` : '자유 근무');
+  if (assignment) $('#brief-eyebrow').textContent = `STAGE ${assignment.stage} · ${episodeLabel(save.day)} · ${shiftLabel(assignment)}`;
+  const chapter = calendar[save.day-1];
+  if (chapter) $('#brief-eyebrow').textContent += ' · ' + chapter.tenure;
   const juniors = juniorsFor(save.day);
   const ep = EPISODES.find((e) => e.id === save.todayEp);
   const mods = ep?.mod || {};
@@ -2834,7 +2862,7 @@ function openBrief() {
   $('#brief-body').innerHTML = `<div class="brief-grid">
     <div class="brief-item"><span class="bi">${icon('stetho')}</span><div><b>${briefDoc.name}<span class="tag ${briefDoc.good ? 'good' : ''}">${briefDoc.trait}</span></b><p>${briefDoc.desc}</p></div></div>
     <div class="brief-item"><span class="bi">${icon('megaphone')}</span><div><b>한 팀장 (상사)</b><p>${assignment ? '오늘의 근무 인계를 맡아요.' : mods.noLead ? '오늘은 연차예요. 팀장님 지시 없이 근무해요.' : '원장님을 보조하고 업무 지시를 내려요. 환자가 밀리면 접수나 수납을 한 건 도와줘요.'}</p></div></div>
-    <div class="brief-item"><span class="bi">${icon('users')}</span><div><b>후배 ${juniors.length}명</b><p>${juniors.length ? juniors.map((m) => m.name).join(', ') : 'DAY 3부터 박 선생과 업무를 나눌 수 있어요.'}${juniors.some((m) => (m.hospitalHire ? (stageLength + 1) : m.from) === save.day) ? ' · <b>오늘 입사!</b>' : ''}</p></div></div>
+    <div class="brief-item"><span class="bi">${icon('users')}</span><div><b>후배 ${juniors.length}명</b><p>${juniors.length ? juniors.map((m) => m.name).join(', ') : 'EP. 03부터 박 선생과 업무를 나눌 수 있어요.'}${juniors.some((m) => (m.hospitalHire ? (stageLength + 1) : m.from) === save.day) ? ' · <b>오늘 합류!</b>' : ''}</p></div></div>
     <div class="brief-item"><span class="bi">${icon('battery')}</span><div><b>컨디션 · ${HOMES[save.home].name}에서 출근</b><div class="bars2">${bar('체력', Math.round(save.stamina), '#1fb39a')}${bar('멘탈', Math.round(save.mental), '#f06292')}</div></div></div>
     ${ep && ep.chip ? `<div class="brief-item"><span class="bi">${icon('sparkle')}</span><div><b>오늘의 이벤트 · ${ep.title}<span class="tag ${ep.warn ? '' : 'good'}">${ep.chip}</span></b><p>아침 조회에서 전달된 소식이 오늘 근무에 영향을 줘요.</p></div></div>` : ''}
     <div class="plan"><h4>${icon('sparkle')}추천 작전</h4><p>${assignment ? (assignment.patients ? `담당 ${assignment.patients}명 · 첫 확인과 마지막 인계는 직접 하고, 중간 업무는 후배와 나눠요.` : '환자를 탭하면 진료실 앞 간호사 데스크로 불러요. 처치할 약은 미리 준비하세요.') : DOC_PLAN[briefDoc.id]}</p></div>
@@ -2865,7 +2893,7 @@ function pause(on) {
 }
 function careerLabel(day) {
   const chapter = calendar[day - 1];
-  return chapter ? `STAGE ${chapter.stage} · ${hospitals[chapter.stage - 1]} · ${chapter.localDay}/30일` : '자유 근무 · 한빛대학병원';
+  return chapter ? `STAGE ${chapter.stage} · ${hospitals[chapter.stage - 1]} · ${chapter.episode} · ${chapter.tenure}` : '자유 근무 · 한빛대학병원';
 }
 function refreshStartButton() {
   bgm.setEnabled(!save.bgmMuted);
@@ -2881,8 +2909,8 @@ function refreshStartButton() {
   $('#hospital-intro').textContent = ep?.guide || '';
   $('#hospital-intro').hidden = !ep;
   $('#screen-start .howto').hidden = !!ep;
-  const label = save.day > 1 ? `DAY ${save.day} 출근하기` : '출근하기';
-  $('#btn-start').textContent = save.pendingEvening ? `DAY ${save.day} 퇴근 후 이어하기` : label;
+  const label = save.day > 1 ? `${episodeLabel(save.day)} 출근하기` : '출근하기';
+  $('#btn-start').textContent = save.pendingEvening ? `${episodeLabel(save.day)} 퇴근 후 이어하기` : label;
 }
 function chooseToday() {
   briefDoc = { ...pickDoctor(), _day: save.day };
@@ -2929,7 +2957,7 @@ $('#btn-tut-yes').addEventListener('click', () => startTutorial());
 $('#btn-tut-no').addEventListener('click', () => { save.tutDone = true; persist(); goToWork(); });
 $('#btn-reset').addEventListener('click', () => {
   if (reviewDay > 0) { location.href = 'developer.html#hospital-episodes'; return; }
-  if (!confirm('저장된 진행 상황(돈, 집, 승진, 날짜)을 모두 지울까요?')) return;
+  if (!confirm('저장된 진행 상황(돈, 집, 승진, 회차)을 모두 지울까요?')) return;
   save = defaultSave(); persist(); refreshStartButton(); updateChocoBtn();
 });
 $('#btn-pause').addEventListener('click', () => pause(true));
@@ -3202,7 +3230,7 @@ function eveningStory(r, choice) {
     else steps.push({ who: 'me', text: night[choice] });
     const roomSeat = choice === 'diary' ? { x: 1.25, z: -0.95, rot: Math.PI } : { x: -1.6, z: -0.55, rot: 0.25 };
     return {
-      title: `DAY ${day} · ${morning ? '아침 퇴근' : '퇴근 후'} · ${friend ? '수진과 한 끼' : choice === 'diary' ? '오늘의 일기' : '집에서 쉬는 시간'}`,
+      title: `${episodeLabel(day)} · ${morning ? '아침 퇴근' : '퇴근 후'} · ${friend ? '수진과 한 끼' : choice === 'diary' ? '오늘의 일기' : '집에서 쉬는 시간'}`,
       set: friend ? (morning ? 'cafe' : 'pocha') : (morning ? 'dayroom' : 'room'),
       cast: [{ k: 'me', ...(friend ? { x: -1.1, z: 0.1, rot: Math.PI / 2 } : roomSeat), pose: 'sit', look: 'home' },
         ...(friend ? [{ k: 'friend', x: 1.1, z: 0.1, rot: -Math.PI / 2, pose: 'sit' }] : [])],
@@ -3280,16 +3308,16 @@ function storyFor(doc) {
   const chapter = calendar[save.day - 1];
   if (!ep) {
     const scene = clinicStory(doc);
-    scene.title = `DAY ${save.day} · ${chapter.title}`;
+    scene.title = `${chapter.episode} · ${chapter.tenure} — ${chapter.title}`;
     const lines = chapter.steps;
-    // 첫 닷새의 면접·조회·입사 장면은 본편에 그대로 이어 붙인다.
+    // 첫 다섯 편의 면접·조회·입사 장면은 본편에 그대로 이어 붙인다.
     if (save.day === 1) scene.steps.splice(-1, 0, ...lines);
     else if (save.day <= 5) scene.steps.push(...lines);
     else scene.steps.unshift(...lines);
     return scene;
   }
   return {
-    title: chapter ? `DAY ${save.day} · ${ep.unit} — ${chapter.title}` : `자유 근무 · ${ep.unit}`,
+    title: chapter ? `${chapter.episode} · ${chapter.tenure} · ${ep.unit} — ${chapter.title}` : `자유 근무 · ${ep.unit}`,
     set: 'station',
     cast: [{ k: 'lead', x: -1, z: 0, rot: 0.9 }, { k: 'me', x: 1, z: 0.5, rot: -0.9 },
       { k: chapter?.steps[1].who === 'lee' ? 'lee' : 'park', x: 0.3, z: -1.3, rot: 0 }],
@@ -3324,7 +3352,7 @@ function clinicStory(doc) {
   const juniorsNow = juniorsFor(day);
   const jCast = juniorsNow.map((m, i) => ({ k: i === 0 ? 'park' : 'lee', x: 0.5 + i * 0.7, z: 1.4, rot: Math.PI - 0.2 }));
   if (sub) return {
-    title: `DAY ${day} · 원장님 학회 가는 날`, set: 'station', cast: castBase(jCast), subDoc: doc,
+    title: `${episodeLabel(day)} · 원장님 학회 가는 날`, set: 'station', cast: castBase(jCast), subDoc: doc,
     steps: [
       { who: 'narr', text: `오늘 최원장님은 학회. 대진으로 ${doc.name.replace('대진 ', '')}님이 오셨다.` },
       { who: 'sub', text: doc.kind ? '오늘 하루 잘 부탁해요~ 다들 무리하지 말고요.' : doc.id === 'fast' ? '빨리빨리 봅시다. 처치 밀리지 않게 따라와요.' : doc.id === 'slow' ? '저는 한 분 한 분 자세히 보는 편이라… 대기가 좀 길어질 거예요.' : '아, 여기 간호사분들 다 젊네? 하하.' },
@@ -3333,29 +3361,29 @@ function clinicStory(doc) {
     ],
   };
   if (day === 2) return {
-    title: 'DAY 2 · 08:30 아침 조회', set: 'station', cast: castBase(),
+    title: 'EP. 02 · 08:30 아침 조회', set: 'station', cast: castBase(),
     steps: [
       { who: 'narr', text: '출근 이틀째, 08:30 아침 조회. 9시 진료 전 30분은… 근무시간이 아니다.' },
       { who: 'lead', text: '어제 기록 봤어요. 신규라도 기록은 칼같이 해요.' },
       { who: 'boss', text: '오늘은 환자 좀 많이 받아 보자고. 점심은 30분이면 충분하지?' },
-      { who: 'me', text: save.lastAteLunch === false ? '(…어제도 점심 제대로 못 먹었는데)' : '(오늘도 점심은 내가 알아서 챙겨야겠다.)' },
+      { who: 'me', text: save.lastAteLunch === false ? '(…첫날도 점심 제대로 못 먹었는데)' : '(오늘도 점심은 내가 알아서 챙겨야겠다.)' },
       { who: 'lead', text: '네~ 원장님! 저희가 알아서 할게요 호호.' },
       { who: 'boss', text: '아 그리고 김 선생, 어제 하나 물어보려다 말았는데.' },
       { quiz: 'boss', who: 'boss', ok: '흠, 공부는 했나 보네.', bad: '하… 내일까지 찾아봐.' },
     ],
   };
   if (day === 3) return {
-    title: 'DAY 3 · 새 얼굴', set: 'station', cast: castBase(jCast),
+    title: 'EP. 03 · 새 얼굴', set: 'station', cast: castBase(jCast),
     steps: [
       { who: 'lead', text: '오늘부터 같이 일할 박 선생이에요. 인사해요.' },
       { who: 'park', text: '안녕하세요! 박지은입니다. 잘 부탁드립니다!' },
       { who: 'lead', text: '김 선생이 좀 가르쳐줘요. 나는 원장님 챙기느라 바쁘니까.' },
-      { who: 'me', text: '(나도 이제 겨우 3일차인데…)' },
+      { who: 'me', text: '(나도 이제 겨우 2주 차인데…)' },
       { who: 'narr', text: '이제 후배에게 업무를 지정할 수 있어요.' },
     ],
   };
   if (day === 4) return {
-    title: 'DAY 4 · 매출 회의', set: 'meeting', cast: [{ k: 'boss', x: -1.15, z: -0.05, rot: Math.PI / 2, pose: 'sit' }, { k: 'lead', x: -0.35, z: -1.35, rot: 0.25 }, { k: 'me', x: 1.3, z: 0.4, rot: -Math.PI / 2 }, ...jCast.map((c) => ({ ...c, x: 1.3, z: -0.7, rot: -Math.PI / 2 }))],
+    title: 'EP. 04 · 매출 회의', set: 'meeting', cast: [{ k: 'boss', x: -1.15, z: -0.05, rot: Math.PI / 2, pose: 'sit' }, { k: 'lead', x: -0.35, z: -1.35, rot: 0.25 }, { k: 'me', x: 1.3, z: 0.4, rot: -Math.PI / 2 }, ...jCast.map((c) => ({ ...c, x: 1.3, z: -0.7, rot: -Math.PI / 2 }))],
     steps: [
       { who: 'boss', text: '이번 달 매출이 영 별로야. 수액 많이 권해 봐. 회전율도 올리고.' },
       { who: 'lead', text: '네 원장님~ 애들한테 단단히 일러둘게요.' },
@@ -3364,7 +3392,7 @@ function clinicStory(doc) {
     ],
   };
   if (day === 5) return {
-    title: 'DAY 5 · 불금', set: 'station', cast: castBase(jCast),
+    title: 'EP. 05 · 불금', set: 'station', cast: castBase(jCast),
     steps: [
       { who: 'boss', text: '오늘 금요일이라 환자 많을 거야. 다들 각오해.' },
       { who: 'lead', text: '(김 선생 쪽을 보며) 박 선생이 실수하면 김 선생 책임이에요.' },
@@ -3373,9 +3401,9 @@ function clinicStory(doc) {
     ],
   };
   const dailyEvent = EPISODES.find((e) => e.id === save.todayEp) || EPISODES[EPISODES.length - 1];
-  const steps = [{ who: 'narr', text: `DAY ${day} · 08:30 아침 조회 — ${dailyEvent.title}` }, ...dailyEvent.steps];
+  const steps = [{ who: 'narr', text: `${episodeLabel(day)} · 08:30 아침 조회 — ${dailyEvent.title}` }, ...dailyEvent.steps];
   const cast = castBase(jCast).filter((member) => !(dailyEvent.mod.noLead && member.k === 'lead'));
-  return { title: `DAY ${day} · 08:30 아침 조회`, set: 'station', cast, steps };
+  return { title: `${episodeLabel(day)} · 08:30 아침 조회`, set: 'station', cast, steps };
 }
 function makeCastModel(k, c, doc) {
   if (k === 'child') return makePatientModel('kid');
@@ -3624,7 +3652,7 @@ function tutSteps() {
     { text: '내 몸 상태예요. <b>식사·화장실·체력·멘탈</b>이<br>바닥나면 느려지고 실수가 늘어요.', target: () => $('.vitals'), next: true },
     { text: '오른쪽 <b>화장실·간식</b>으로 회복하세요.<br>단, 팀장님 근처에서 쉬면 혼나요!', target: () => $('#rail-right'), next: true },
     { text: '두 손가락으로 <b>확대·이동</b>, <b>더블탭</b>으로도 확대돼요.<br>환자가 작을 땐 확대해서 탭하세요.', target: () => $('.zoom-ctl'), next: true },
-    { text: '<b>DAY 3</b>엔 후배 박 선생이 와서 일을 나눌 수 있고,<br>매일 <b>08:30 아침 조회</b>에서 그날의 이벤트가 정해져요.', next: true },
+    { text: '<b>EP. 03</b>엔 후배 박 선생이 와서 일을 나눌 수 있고,<br>매일 <b>08:30 아침 조회</b>에서 그날의 이벤트가 정해져요.', next: true },
     { text: '준비 끝! 이제 진짜 <b>첫 출근</b>을 해 볼까요?<br>모르는 건 언제든 상단 <b>?</b> 버튼에서 볼 수 있어요.', next: true, final: true },
   ];
 }

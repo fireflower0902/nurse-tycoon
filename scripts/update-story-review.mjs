@@ -3,13 +3,13 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const root=process.cwd();
-const {calendar,stageLength}=await import(pathToFileURL(root+'/career-story.js'));
+const {calendar,episodeLabel,stageLength}=await import(pathToFileURL(root+'/career-story.js'));
 const {assignment,hospitals}=await import(pathToFileURL(root+'/hospital.js'));
 const {shiftScenes}=await import(pathToFileURL(root+'/shift-scenes.js'));
 const {afterWork}=await import(pathToFileURL(root+'/evenings.js'));
 const src=fs.readFileSync('game.js','utf8');
 function part(from,to){const i=src.indexOf(from),j=src.indexOf(to,i+from.length);assert.ok(i>=0&&j>i,from);return src.slice(i,j);}
-const ctx=vm.createContext({afterWork,calendar,stageLength,assignment,save:{day:1,home:0}});
+const ctx=vm.createContext({afterWork,calendar,episodeLabel,stageLength,assignment,save:{day:1,home:0}});
 vm.runInContext([
   part('const DOCTORS =','const RANKS'),part('const HOMES =','const INVEST'),part('const MATE_DEFS =','const FOCUS'),
   part('const EPISODES =','function pickEpisode'),part('function storyFor','function makeCastModel'),
@@ -46,12 +46,12 @@ const days=calendar.map(d=>{
    for(const [i,label] of conditions.entries()){
      const served=ep?.patients? ep.patients-(i===1?1:0):ep?0:12;
      const st={served,rx:ep&&!ep.patients?(i===1?3:6):0,rude:!ep&&i===2?2:0,taeum:!ep&&i===3?1:0,quizBad:!ep&&i===4?1:0,angry:0,ateLunch:i!==1};
-     const scene=ctx.night({st,overtime:!ep&&i===5?45:0,chartOT:0},choice);
+     const scene=ctx.night({day:d.day,st,overtime:!ep&&i===5?45:0,chartOT:0},choice);
      nights.push({choice,condition:ep&&!ep.patients?(i?'처방전 3번':'처방전 6번'):label,lines:encode(scene.steps)});
    }
  }
  const moment=shiftScenes.get(d.day);
- return {moment:moment&&{title:moment.title,cue:moment.cue,lines:encode(moment.steps),echo:encode([{who:'me',text:moment.echo}])},day:d.day,stage:d.stage,title:d.title,unit:ep?.unit||'의원 외래',shift:ep?.shift||'주간',guide:ep?.guide||'',check:ep?.check,morn,nights};
+ return {moment:moment&&{title:moment.title,cue:moment.cue,lines:encode(moment.steps),echo:encode([{who:'me',text:moment.echo}])},day:d.day,stage:d.stage,local:d.localDay,episode:d.episode,tenure:d.tenure,careerMonths:d.careerMonths,title:d.title,unit:ep?.unit||'의원 외래',shift:ep?.shift||'주간',guide:ep?.guide||'',check:ep?.check,morn,nights};
 });
 const file = 'story-review.html';
 const html = fs.readFileSync(file, 'utf8');
@@ -59,3 +59,24 @@ const data = JSON.stringify({ hospitals, lines, days, shop:ctx.shop }).replaceAl
 const marker = /(<script type="application\/json" id="source">)[\s\S]*?(<\/script>)/;
 assert.ok(marker.test(html));
 fs.writeFileSync(file, html.replace(marker, (_, open, close) => open + data + close));
+
+// Keep the developer's static preview links and the playable calendar in sync.
+const developer = root+'/developer.html';
+let count=0;
+const escapeHtml = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const updated=fs.readFileSync(developer,'utf8').replace(/<details><summary>EP\. [^<]+<\/summary>.*?<\/details>/g,block=>{
+  const day=Number(/index\.html\?day=(\d+)/.exec(block)?.[1]);
+  if(!day) return block;
+  const d=calendar[day-1];
+  assert.equal(day,++count);
+  let i=0;
+  const result=block.replace(/<summary>.*?<\/summary>/,`<summary>${d.episode} · ${d.tenure} · ${escapeHtml(d.title)}</summary>`)
+    .replace(/(<dt>[^<]+<\/dt><dd>)[^<]*(<\/dd>)/g,(all,start,end)=>{
+      const n=i++;
+      return n>=1 && n<=3 ? start+escapeHtml(d.steps[n-1].text)+end : all;
+    });
+  assert.ok(i>=4);
+  return result;
+});
+assert.equal(count,calendar.length);
+fs.writeFileSync(developer,updated);

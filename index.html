@@ -45,7 +45,7 @@
   <div id="app">
     <header id="hud">
       <div class="hud-card">
-        <div class="day-block"><small>DAY</small><b id="day">1</b></div>
+        <div class="day-block"><small>EP.</small><b id="day">01</b></div>
         <div class="time-block">
           <div class="time-row">
             <b id="clock">09:00</b>
@@ -134,8 +134,8 @@
       <button id="btn-start" class="primary">출근하기</button>
       <button id="btn-howto" class="secondary"><span data-icon="tap"></span>첫 환자로 조작 배우기</button>
       <nav class="extras" aria-label="번외편">
-        <a href="dispatch.html"><small>번외 01 · 30일</small>한울역 검사소</a>
-        <a href="school.html"><small>번외 02 · 30일</small>해솔초 보건실</a>
+        <a href="dispatch.html"><small>번외 01 · 파견 30회</small>한울역 검사소</a>
+        <a href="school.html"><small>번외 02 · 30편</small>해솔초 보건실</a>
       </nav>
       <button id="btn-reset" class="ghost">처음부터 다시</button>
     </div>
@@ -144,7 +144,7 @@
   <!-- 출근 브리핑 -->
   <div id="screen-brief" class="screen hidden">
     <div class="card brief">
-      <p class="eyebrow" id="brief-eyebrow">DAY 1 · 신규 간호사</p>
+      <p class="eyebrow" id="brief-eyebrow">EP. 01 · 신규 간호사</p>
       <h2 id="brief-title">오늘의 근무</h2>
       <div class="tabs" id="brief-tabs">
         <button data-btab="today" class="on">오늘의 근무</button>
@@ -162,7 +162,7 @@
   <div id="screen-result" class="screen hidden">
     <div class="card">
       <p class="eyebrow" id="res-eyebrow">퇴근 기록</p>
-      <h2 id="res-title">DAY 1 퇴근</h2>
+      <h2 id="res-title">EP. 01 퇴근</h2>
       <div id="res-stats"></div>
       <div id="res-badges"></div>
       <div id="res-extra"></div>
@@ -208,7 +208,7 @@
         <div class="hrow"><span data-icon="tap"></span><div><b>나와 팀장님 찾기</b><p>머리 위 <b>노란 화살표</b>가 나, <b>남색 화살표</b>가 한 팀장님이에요.</p></div></div>
         <div class="hrow"><span data-icon="choco"></span><div><b>초코바</b><p>그 자리에서 바로 식사 +40. 퇴근 후 상점에서 살 수 있어요. 팀장님 근처에서 먹으면 한소리 들어요.</p></div></div>
         <div class="hrow"><span data-icon="users"></span><div><b>동료 요청</b><p>후배 동료에게 '접수·수납 / 처치 / 기록 / 알아서' 중 어떤 일 위주로 할지 요청해요. 상사인 팀장님께는 지시할 수 없어요. 채혈·원장님 호출·팀장님 지시는 내 몫이에요.</p></div></div>
-        <div class="hrow"><span data-icon="clock"></span><div><b>하루 일과</b><p>08:30 아침 조회(그날의 이벤트) → 09:00~18:00 근무(실제 3분). 13~14시 점심시간과 17:30 이후엔 새 환자가 없어요. 남은 환자와 기록은 전부 야근!</p></div></div>
+        <div class="hrow"><span data-icon="clock"></span><div><b>의원의 하루</b><p>08:30 아침 조회(그날의 이벤트) → 09:00~18:00 근무(실제 3분). 13~14시 점심시간과 17:30 이후엔 새 환자가 없어요. 남은 환자와 기록은 전부 야근!</p></div></div>
       </div>
       <div class="tab-body hidden" data-tab="flow">
         <ol class="flow">
@@ -225,9 +225,9 @@
       <div class="tab-body hidden" data-tab="people">
         <div class="hrow"><span data-icon="stetho"></span><div><b>최원장 · 사업가 원장</b><p>환자가 곧 매출. 워라밸은 관심 없어요. "점심 30분만", "마감 연장"을 외치고, 가끔 <b>의료지식 질문</b>으로 기습해요. 학회 가는 날엔 성향이 다른 대진 의사가 와요.</p></div></div>
         <div class="hrow"><span data-icon="megaphone"></span><div><b>한 팀장 · 간호팀장</b><p>상사예요. 진료실에서 원장님을 보조해요. 의원이 붐비면 <b>접수나 수납 한 건</b>을 맡아줘요. 가끔 돌아다니며 <b>지시</b>를 내려요(지시 줄의 칩을 탭). 원장님 앞에선 싹싹, 나에겐 모질어요. 근처에서 쉬거나 기록이 밀리면 태움.</p></div></div>
-        <div class="hrow"><span data-icon="users"></span><div><b>후배 박 선생</b><p>DAY 3에 입사해요. 그 전까진 환자는 혼자 다 봐야 해요. 박 선생에겐 업무 위주를 지정할 수 있어요.</p></div></div>
+        <div class="hrow"><span data-icon="users"></span><div><b>후배 박 선생</b><p>의원 EP. 03에 합류해요. 그전에는 혼잡할 때 한 팀장이 도와줘요. 박 선생에겐 업무 위주를 지정할 수 있어요.</p></div></div>
         <div class="hrow"><span data-icon="book"></span><div><b>의료지식 퀴즈</b><p>원장님 기습 질문, 팀장님 아침 퀴즈. 10초 안에 4지선다. 맞히면 평가↑, 틀리면 멘탈↓.</p></div></div>
-        <div class="hrow"><span data-icon="medal"></span><div><b>승진</b><p>신규 → 간호사 → 책임 → 주임 → 수간호사. 처리한 환자·평판·팀장 평가·퀴즈로 점수가 쌓이고, 승진하면 시급이 올라요.</p></div></div>
+        <div class="hrow"><span data-icon="medal"></span><div><b>승진</b><p>신규 → 간호사 → 책임 → 주임 → 수간호사. 처리한 환자·평판·팀장 평가·퀴즈로 점수가 쌓이고, 직급별 경력과 평가 점수를 채우면 시급이 올라요.</p></div></div>
         <div class="hrow"><span data-icon="home"></span><div><b>집</b><p>고시원 → 원룸 → 투룸 → 아파트. 좋은 집일수록 자고 나서 더 회복되고 체력·멘탈 최대치도 늘어요.</p></div></div>
       </div>
       <div class="tab-body hidden" data-tab="icons">
@@ -342,6 +342,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js?v=26"></script>
+  <script type="module" src="game.js?v=27"></script>
 </body>
 </html>
