@@ -2594,7 +2594,7 @@ function endDay() {
   for (const iv of invests) extra += `<div class="invest">${icon('sparkle')}<span>의원 매출이 늘어 원장님이 투자했어요: <b>${iv}</b></span></div>`;
   const nextEp = assignment(save.day + 1);
   if (nextEp && nextEp.stage !== S.episode?.stage) extra += `<div class="invest"><span>다음 근무지 · <b>${hospitals[nextEp.stage - 1]} ${nextEp.unit}</b></span></div>`;
-  if (save.day === campaignLength) extra += '<div class="invest"><b>9년 6개월 · 근무일지 90편 완주</b> · 다음은 대학병원 자유 근무 또는 번외편 <a href="dispatch.html">한울역 검사소</a> · <a href="school.html">해솔초 보건실</a>입니다.</div>';
+  if (save.day === campaignLength) extra += '<div class="invest"><b>9년 6개월 · 근무일지 90편 완주</b> · 다음은 대학병원 자유 근무 또는 번외편 <a href="dispatch.html">한울역 검사소</a> · <a href="school.html">해솔초 보건실</a> · <a href="care.html">온유요양병원</a>입니다.</div>';
   $('#res-extra').innerHTML = extra;
   $('#screen-result').classList.remove('hidden');
 }

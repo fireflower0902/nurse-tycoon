@@ -712,7 +712,10 @@ button.primary.danger { background: #e53935; box-shadow: 0 8px 20px rgba(229,57,
 .bgm-switch[aria-pressed="false"] { color: #535e5a; background: #f1f1ed; }
 .cs-btns .bgm-switch { margin: 0; color: white; background: rgba(20,46,44,.74); border-color: transparent; }
 
-.extras { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px }
+.extras { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:10px }
 .extras a { color:#1d5384; background:#e8f3ff; padding:10px 4px; font-weight:800; font-size:14px; text-decoration:none; border-radius:14px }
 .extras a + a { background:#fff0cb; color:#745019 }
 .extras small { display:block; margin-bottom:3px; font-size:11px }
+.extras a {font-size:clamp(11px,3.3vw,14px);letter-spacing:-.05em}
+.extras a:last-child {color:#245d50;background:#dff3e9}
+.extras small {font-size:10px}
