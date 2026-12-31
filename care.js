@@ -1,9 +1,9 @@
 import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
-import { bindSound } from './sound.js';
+import { bindSound } from './sound.js?v=31';
 import {days,people,memory} from './care-days.js';
 import {start,order,status,advance,score} from './care-shift.js';
 import {careRoom} from './care-room.js';
-import {BackgroundMusic} from './bgm.js';
+import {BackgroundMusic} from './bgm.js?v=31';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'), sky=$('#sky'),labels=$('#labels');
 const draw=careRoom($('canvas'));

@@ -1,8 +1,8 @@
 import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
-import { bindSound } from './sound.js';
+import { bindSound } from './sound.js?v=31';
 import { shifts, conditions } from './dispatch-days.js';
 import { plaza, plazaScale, plazaOffset } from './dispatch-plaza.js';
-import { BackgroundMusic } from './bgm.js';
+import { BackgroundMusic } from './bgm.js?v=31';
 
 const $ = selector => document.querySelector(selector);
 const panel = $('#panel');

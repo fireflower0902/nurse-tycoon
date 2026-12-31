@@ -1,4 +1,4 @@
-import { bindSound } from './sound.js';
+import { bindSound } from './sound.js?v=31';
 import { careerKey, completedCareer, recordCareerBest, resetCareerBest } from './progress.js';
 import { setupJournal, updateStartMenu } from './journal.js';
 /* =========================================================
@@ -6,12 +6,12 @@ import { setupJournal, updateStartMenu } from './journal.js';
  * Three.js (CDN importmap), 빌드 없음. 모바일 세로 화면 기준.
  * ========================================================= */
 import * as THREE from 'three';
-import { BackgroundMusic } from './bgm.js';
+import { BackgroundMusic } from './bgm.js?v=31';
 import { hospitals, assignment, bedsidePlan, migrateCareer, arrivalInterval } from './hospital.js?v=27';
 import { stageLength, campaignLength, calendar, episodeLabel } from './career-story.js?v=27';
 import { afterWork, recovery } from './evenings.js?v=27';
 import { shiftScenes } from './shift-scenes.js';
-import { icon, hydrateIcons, EMOJI_ICON } from './icons.js?v=30';
+import { icon, hydrateIcons, EMOJI_ICON } from './icons.js?v=31';
 import { box, cyl, sph, mesh, makeChibi, makeNurse, makeLead, makeDoctor, makePatientModel, heldItemMesh, setPose, animateChibi, CHAR_SCALE } from './models.js?v=17';
 hydrateIcons();
 
@@ -183,7 +183,7 @@ let save = !reviewDay ? careerSave : { ...defaultSave(), day: reviewDay, tutDone
 const todayAssignment = () => assignment(save.day);
 let S = null;
 const bgm = new BackgroundMusic(true);
-const sound = bindSound(bgm, {preview: !!reviewDay, icon, onChange: updateSpeech});
+const sound = bindSound(bgm, {preview: !!reviewDay, onChange: updateSpeech});
 function syncMusic() {
   bgm.setHeld(document.hidden || !!(S && !S.ended && S.paused));
   bgm.setFocus(bgm.scene === 'clinic' && (CS.active || blood.open || quiz.open));
@@ -2711,7 +2711,7 @@ function sleepAndNext() {
   const finale = !reviewDay && r.day === campaignLength;
   if (!finale && !replayDay) chooseToday();
   const music = { rest: 'home', diary: 'diary', friend: 'friend' };
-  bgm.setScene(r.day <= stageLength ? music[eveChoice] || null : null);
+  bgm.setScene(music[eveChoice] || null);
   playScene(eve, () => {
     bgm.setScene(null);
     if (!reviewDay || replayDay) recordCareerBest(r.day, r.st.served, r.overtime + r.chartOT === 0);
@@ -2882,7 +2882,8 @@ function openBrief() {
 $('#btn-brief-go').addEventListener('click', () => {
   $('#screen-brief').classList.add('hidden');
   newDay(briefDoc);
-  bgm.setScene(S.episode ? null : 'clinic');
+  const scene = !S.episode ? 'clinic' : S.episode.shift === '야간' ? 'night' : 'ward';
+  bgm.setScene(scene);
   updateChocoBtn();
 });
 $('#btn-evening').addEventListener('click', openEvening);
@@ -3000,10 +3001,6 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => bgm.setHeld(true));
 window.addEventListener('pageshow', syncMusic);
-document.addEventListener('click', () => {
-  if (bgm.ctx && bgm.ctx.state !== 'running' && !bgm.held) bgm.activate();
-});
-
 // 타이틀 뒤 배경
 placeDoctor(DOCTORS[0].look);
 player.ch.g.position.set(DESK_SLOTS[0].spot.x, 0, DESK_SLOTS[0].spot.z);
@@ -3461,7 +3458,13 @@ function stageKeepsake(story, scene) {
   }
   return item;
 }
-function playStory(doc, done) { playScene(storyFor(doc), done); }
+function playStory(doc, done) {
+  bgm.setScene('story');
+  playScene(storyFor(doc), () => {
+    bgm.setScene(null);
+    done();
+  });
+}
 function playScene(story, done) {
   if (!story) { done(); return; }
   csInit();

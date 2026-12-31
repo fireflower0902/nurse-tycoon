@@ -78,7 +78,7 @@ export const ICONS = {
   sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>`,
   warning: `<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01" stroke-width="2.6"/>`,
   volume: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>`,
-  mute: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>`,
+  mute: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m4 3 16 18" stroke-width="2.25"/>`,
   lock: `<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>`,
   chevron: `<path d="m9 6 6 6-6 6"/>`,
   check: `<path d="M5 12.5l4.5 4.5L19 7.5"/>`,

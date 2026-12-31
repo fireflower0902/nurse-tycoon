@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>302호의 사계절 · 간호사 타이쿤</title>
 <meta name="description" content="온유요양병원에서 세 환자와 함께 보내는 사계절. 3D 병동 간호 에피소드 30편.">
-<link rel="stylesheet" href="dispatch.css">
+<link rel="stylesheet" href="dispatch.css?v=31">
 <link rel="stylesheet" href="care.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main>
-<header><a href="./">‹ 본편</a><strong>온유요양병원 · 302호</strong><button id="sound" data-sound>소리 끄기</button></header>
+<header><a href="./">‹ 본편</a><strong>온유요양병원 · 302호</strong><button id="sound" type="button" data-sound aria-label="소리 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></header>
 <section id="square"><canvas></canvas><div id="labels"></div><div id="sky"></div></section>
 <section id="panel"></section>
 <small id="error" role="alert"></small>
 </main>
 <script type="module">
 import { enterSideCampaign } from './side-entry.js?v=30';
-enterSideCampaign(() => import('./care.js?v=30'));
+enterSideCampaign(() => import('./care.js?v=31'));
 </script>
 </body></html>

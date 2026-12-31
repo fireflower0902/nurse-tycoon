@@ -69,7 +69,7 @@ export class BackgroundMusic {
   mix() {
     for (const { id, gain } of this.voices) {
       const active = this.scene !== 'clinic' || id === (this.focus ? 'focus' : 'clinic');
-      const volume = this.scene === 'clinic' ? .63 : .36;
+      const volume = this.scene === 'clinic' ? .63 : this.scene === 'story' ? .23 : .36;
       this.fade(gain, active && this.enabled ? volume : 0, .35);
     }
   }

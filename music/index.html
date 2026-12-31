@@ -27,6 +27,7 @@ details{margin-top:28px;padding:14px 0;border-top:1px solid #bfc9bb}summary{curs
 <header><p>간호사 타이쿤 · 오리지널 BGM 시안</p><h1>근무의 소리</h1></header>
 <section id="player" aria-label="선택한 곡">
 <div id="meta"></div><h2 id="title"></h2><p id="context"></p>
+<p class="listen-hint">곡을 고르거나 아래 재생 버튼을 눌러 들어보세요.</p>
 <audio id="audio" controls preload="metadata"></audio>
 <div id="links"><label><input id="loop" type="checkbox"> 반복 듣기</label><a id="download" download>WAV 저장</a></div>
 <nav id="cues" aria-label="전환 지점 듣기"></nav><p id="error" role="status"></p>
@@ -34,7 +35,7 @@ details{margin-top:28px;padding:14px 0;border-top:1px solid #bfc9bb}summary{curs
 <details><summary>게임에 넣는다면</summary>
 <p><b>접수·외래·병동</b>에서는 환자가 밀려도 곡의 속도를 유지합니다. 근무곡의 두 번째 부분은 건반이 비는 마디를 늘려 플레이어가 호출과 업무에 귀를 돌릴 자리를 남겼습니다.</p>
 <p><b>채혈·원장 질문</b>은 접수곡과 같은 재생 위치에서 반주만 남기는 시안입니다. 병동에서 같은 상황이 생기면 그 병동 음악의 볼륨을 내리는 편이 자연스럽습니다. 성공·실패 판정은 음악 박자와 독립적으로 유지합니다.</p>
-<p><b>대사가 있는 장면</b>에서는 음성이 나오는 동안 음악을 더 낮추는 방식을 제안합니다. 아이가 말을 고르거나 힘든 일을 털어놓을 때는 음악을 쉬게 합니다. 대사 음성과 BGM의 음량은 따로 조절하는 편이 좋습니다.</p>
+<p><b>대사가 있는 장면</b>에서는 음성이 나오는 동안 음악을 더 낮추는 방식을 제안합니다. 아이가 말을 고르거나 힘든 일을 털어놓을 때는 음악을 쉬게 합니다. 게임의 스피커 버튼으로 배경음과 대사 음성을 함께 끌 수 있습니다.</p>
 <p><b>퇴근 후</b>에는 집, 일기, 수진과의 식사를 서로 다른 악기로 구분합니다. 야간 퇴근 뒤 아침 식사에도 어울리도록 수진의 곡은 늦은 밤 분위기에 묶이지 않는 기타 트리오로 썼습니다.</p>
 </details></main>
 <script>
@@ -62,6 +63,7 @@ const buttons=new Map();
 function play(){
   audio.play().catch(err=>{if(err.name!=='AbortError')$('error').textContent='재생 단추를 다시 눌러 주세요.';});
 }
+const compressed=new Set(['clinic','focus','ward','night','story','home','diary','friend']);
 let loadVersion=0, comparisonUrl=null;
 async function select(id,start=false){
   const version=++loadVersion;
@@ -78,7 +80,7 @@ async function select(id,start=false){
     const b=document.createElement('button');b.textContent=label;
     b.disabled=true; b.onclick=()=>{audio.currentTime=seconds;play();};$('cues').append(b);
   }
-  let source=file;
+  let source=compressed.has(t.id)&&audio.canPlayType('audio/mp4') ? 'playback/'+t.id+'.m4a' : file;
   // Some static preview servers do not serve byte ranges. A local object URL
   // makes all six cuts seekable as soon as the comparison is ready.
   if(t.cues && /^https?:$/.test(location.protocol)){
@@ -95,6 +97,12 @@ async function select(id,start=false){
   audio.onloadedmetadata=()=>{
     for(const button of $('cues').children)button.disabled=false;
   };
+  audio.onerror=()=>{
+    if(source!==file&&source.startsWith('playback/')){
+      source=file;audio.src=file;if(start)play();return;
+    }
+    $('error').textContent='음원을 열지 못했습니다. WAV 저장으로 파일을 확인해 주세요.';
+  };
   audio.src=source;
   if(start)play();
 }
@@ -110,7 +118,6 @@ for(const group of new Set(tracks.map(t=>t.group))){
   $('sets').append(section);
 }
 $('loop').onchange=()=>{audio.loop=$('loop').checked;};
-audio.addEventListener('error',()=>{$('error').textContent='음원을 열지 못했습니다. WAV 저장으로 파일을 확인해 주세요.';});
 window.addEventListener('hashchange',()=>select(location.hash.slice(1)));
 select(location.hash.slice(1));
 </script></body></html>

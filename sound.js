@@ -1,3 +1,5 @@
+import { icon } from './icons.js?v=31';
+
 // Keep sound independent of career resets, tutorial saves and episode progress.
 const key = 'nurse-sound-muted-v1';
 const oldKeys = ['nurse-tycoon-v4', 'nurse-dispatch-2021-v1', 'nurse-school-v1', 'nurse-care-v1'];
@@ -15,17 +17,15 @@ function readMuted() {
   } catch { return false; }
 }
 
-export function bindSound(music, {preview = false, onChange, icon} = {}) {
+export function bindSound(music, {preview = false, onChange} = {}) {
   let muted = readMuted();
   const buttons = document.querySelectorAll('[data-sound]');
   function render() {
     music.setEnabled(!muted);
     const label = muted ? '소리 켜기' : '소리 끄기';
     for (const button of buttons) {
-      if (button.id === 'cs-mute') {
-        button.innerHTML = icon(muted ? 'mute' : 'volume');
-        button.title = label;
-      } else button.textContent = label;
+      button.innerHTML = icon(muted ? 'mute' : 'volume');
+      button.title = label;
       button.classList.toggle('off', muted);
       button.setAttribute('aria-label', label);
     }
@@ -51,6 +51,9 @@ export function bindSound(music, {preview = false, onChange, icon} = {}) {
     window.addEventListener('pageshow', e => { if (e.persisted) apply(readMuted()); });
     window.addEventListener('storage', e => { if (e.key === key) apply(readMuted()); });
   }
+  document.addEventListener('click', () => {
+    if (music.ctx && music.ctx.state !== 'running' && !music.held) music.activate();
+  });
   render();
   return { get muted() { return muted; } };
 }

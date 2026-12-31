@@ -1,9 +1,9 @@
 import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
-import { bindSound } from './sound.js';
+import { bindSound } from './sound.js?v=31';
 import {days,memoryFor,exercises} from './school-days.js?v=27';
 import {newShift,advance,schedule,ready,taskName,duties,plans} from './school-shift.js';
 import {schoolRoom} from './school-room.js';
-import {BackgroundMusic} from './bgm.js';
+import {BackgroundMusic} from './bgm.js?v=31';
 
 const $=selector=>document.querySelector(selector);
 const panel=$('#panel');
@@ -33,7 +33,7 @@ function show(view,title,body){
   $('#labels').replaceChildren();
   labels=[];
   music.setHeld(view==='pause');
-  music.setScene(view==='work'?'clinic':view==='finish'?'diary':null);
+  music.setScene(['work','pause','talk','exercise'].includes(view)?'clinic':view==='finish'?'diary':null);
 }
 function text(node,value){
   if(node.textContent!==value)node.textContent=value;
