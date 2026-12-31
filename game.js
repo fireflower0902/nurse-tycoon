@@ -1,4 +1,6 @@
 import { bindSound } from './sound.js';
+import { careerKey, completedCareer, recordCareerBest, resetCareerBest } from './progress.js';
+import { setupJournal, updateStartMenu } from './journal.js';
 /* =========================================================
  * 간호사 타이쿤: 오늘도 칼퇴 실패 — STAGE 1 · 동네 의원 (v3)
  * Three.js (CDN importmap), 빌드 없음. 모바일 세로 화면 기준.
@@ -9,7 +11,7 @@ import { hospitals, assignment, bedsidePlan, migrateCareer, arrivalInterval } fr
 import { stageLength, campaignLength, calendar, episodeLabel } from './career-story.js?v=27';
 import { afterWork, recovery } from './evenings.js?v=27';
 import { shiftScenes } from './shift-scenes.js';
-import { icon, hydrateIcons, EMOJI_ICON } from './icons.js?v=17';
+import { icon, hydrateIcons, EMOJI_ICON } from './icons.js?v=30';
 import { box, cyl, sph, mesh, makeChibi, makeNurse, makeLead, makeDoctor, makePatientModel, heldItemMesh, setPose, animateChibi, CHAR_SCALE } from './models.js?v=17';
 hydrateIcons();
 
@@ -22,7 +24,6 @@ const fmtWon = (n) => (Math.abs(n) >= 10000 ? (n / 10000).toFixed(1).replace(/\.
 const won = (n) => '₩' + Math.round(n).toLocaleString('ko-KR');
 
 // ================= 게임 설정 =================
-const SAVE_KEY = 'nurse-tycoon-v4';
 const DAY_SECONDS = 180;
 const START_MIN = 9 * 60, END_MIN = 18 * 60;
 const MIN_PER_SEC = (END_MIN - START_MIN) / DAY_SECONDS;
@@ -156,7 +157,7 @@ function defaultSave() {
 }
 function loadSave() {
   try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const raw = JSON.parse(localStorage.getItem(careerKey));
     if (!raw) return defaultSave();
     delete raw.muted; delete raw.bgmMuted;
     const d = defaultSave();
@@ -167,14 +168,18 @@ const params = new URLSearchParams(location.search);
 const previewEpisode = params.get('episode');
 const legacyPreviewDay = previewEpisode && calendar.find(({ day }) => assignment(day)?.id === previewEpisode)?.day;
 const requestedDay = Number(params.get('day'));
-const reviewDay = Number.isInteger(requestedDay) && requestedDay >= 1 && requestedDay <= campaignLength
-  ? requestedDay : legacyPreviewDay || 0;
+const careerSave = loadSave();
+const requestedReplay = Number(params.get('replay'));
+const replayDay = Number.isInteger(requestedReplay) && requestedReplay >= 1 && requestedReplay <= completedCareer(careerSave)
+  ? requestedReplay : 0;
+const reviewDay = replayDay || (Number.isInteger(requestedDay) && requestedDay >= 1 && requestedDay <= campaignLength
+  ? requestedDay : legacyPreviewDay || 0);
 let careerBeforeTutorial = null;
 function persist() {
   if (careerBeforeTutorial || reviewDay > 0) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+  try { localStorage.setItem(careerKey, JSON.stringify(save)); } catch (_) {}
 }
-let save = !reviewDay ? loadSave() : { ...defaultSave(), day: reviewDay, tutDone: true };
+let save = !reviewDay ? careerSave : { ...defaultSave(), day: reviewDay, tutDone: true };
 const todayAssignment = () => assignment(save.day);
 let S = null;
 const bgm = new BackgroundMusic(true);
@@ -2507,25 +2512,25 @@ function endDay() {
   const dRating = save.rating - st.startRating;
   const rank = RANKS[save.rank];
   const rate = rank.wage + careerRaise(save.day);
-  const wage = rate * PAID_HOURS;
-  const settlement = careerSettlement(save.day);
+  const wage = replayDay ? 0 : rate * PAID_HOURS;
+  const settlement = replayDay ? null : careerSettlement(save.day);
   const savings = settlement?.net ?? 0;
   let bonus = 0;
-  if (!S.episode && save.rating >= 3.4 && st.served >= 14) bonus = (S.doc.kind ? 2 : 1) * 10000 * (st.served >= 22 ? 2 : 1);
+  if (!replayDay && !S.episode && save.rating >= 3.4 && st.served >= 14) bonus = (S.doc.kind ? 2 : 1) * 10000 * (st.served >= 22 ? 2 : 1);
   save.money += wage + bonus + savings;
-  if (!S.episode) save.revenue += st.revenue;
+  if (!replayDay && !S.episode) save.revenue += st.revenue;
   const invests = [];
-  while (!S.episode && save.investIdx < INVEST.length && save.revenue >= INVEST[save.investIdx].rev) {
+  while (!replayDay && !S.episode && save.investIdx < INVEST.length && save.revenue >= INVEST[save.investIdx].rev) {
     const iv = INVEST[save.investIdx++];
     if (iv.key === 'tv') save.clinic.tv = 1; else save.clinic[iv.key] = Math.min(4, save.clinic[iv.key] + 1);
     invests.push(iv.text);
   }
   const pts = Math.max(-30, Math.round(st.served * 8 + Math.max(0, dRating) * 60 + st.evalAdj - st.incidents * 40 - st.angry * 6));
-  save.evalPts = Math.max(0, save.evalPts + pts);
+  if (!replayDay) save.evalPts = Math.max(0, save.evalPts + pts);
   let promoted = null;
   const experience = calendar[save.day-1]?.careerMonths ?? calendar.at(-1).careerMonths;
   const next = RANKS[save.rank + 1];
-  if (next && experience >= next.months && save.evalPts >= next.need) { save.rank++; promoted = RANKS[save.rank]; }
+  if (!replayDay && next && experience >= next.months && save.evalPts >= next.need) { save.rank++; promoted = RANKS[save.rank]; }
   save.stamina = S.body.stamina; save.mental = S.body.mental;
   dayResult = { day: save.day, docId: S.doc.id, overtime, chartOT, early, restMin, wage, bonus, invests, pts, promoted, sceneSeen: S.sceneSeen, report: false, st, dinner: !!S.mods.dinner };
   save.pendingEvening = dayResult;
@@ -2552,7 +2557,8 @@ function endDay() {
   ];
 
   if (S.episode && !ward) metrics.unshift(stat('간호사 데스크 처방전 전달', st.rx + '건'));
-  $('#res-stats').innerHTML = metrics.join('') + `<div class="labor" style="grid-column: 1 / -1">
+  const replayNotice = '<div class="labor" style="grid-column: 1 / -1"><h4>다시 플레이 · 최고 기록만 반영</h4></div>';
+  $('#res-stats').innerHTML = metrics.join('') + (replayDay ? replayNotice : `<div class="labor" style="grid-column: 1 / -1">
       <h4>${icon('won')}오늘의 급여 명세</h4>
       <div class="lrow"><span>시급 ${won(rate)} × ${PAID_HOURS}시간 (최저 ${won(MIN_WAGE_2026)})</span><b>${won(wage)}</b></div>
       ${bonus ? `<div class="lrow"><span>원장님 금일봉</span><b>${won(bonus)}</b></div>` : ''}
@@ -2560,7 +2566,7 @@ function endDay() {
       <div class="lrow"><span>휴게시간 사용 (법정 60분)</span><b>${restMin}분</b></div>
       ${settlement ? `<div class="lrow"><span>${settlement.label} · 생활비 제외 저축</span><b>+${won(savings)}</b></div>` : ''}
       <div class="lrow total"><span>오늘 입금 · 무급 근무 ${early + overtime + chartOT}분</span><b>${won(wage + bonus + savings)}</b></div>
-    </div>`;
+    </div>`);
   if (ward) $('#res-title').textContent = st.served === ward ? '모든 침상 인계 완료' : '교대 시간 · 남은 업무 인계';
   if (!ward && save.day === 1 && st.served) $('#res-title').textContent = `첫 근무 완료 · ${st.served}명 진료`;
   const badges = [];
@@ -2577,11 +2583,11 @@ function endDay() {
 
   let extra = '';
   if (promoted) extra += `<div class="promo up"><h4>${icon('medal')}승진! ${promoted.name}</h4><small>시급이 ${won(promoted.wage + careerRaise(save.day))}(으)로 올랐어요${save.rank >= 3 ? ' · 팀장님 태움 데미지 절반' : ''}</small></div>`;
-  else if (next) extra += `<div class="promo"><h4>${icon('medal')}승진 심사 · 다음: ${next.name}</h4><div class="pbar2"><i style="width:${clamp(save.evalPts / next.need * 100, 0, 100)}%"></i></div><small>평가 점수 ${save.evalPts} / ${next.need} (오늘 ${pts >= 0 ? '+' : ''}${pts})<br>누적 경력 ${experience} / ${next.months}개월</small></div>`;
+  else if (!replayDay && next) extra += `<div class="promo"><h4>${icon('medal')}승진 심사 · 다음: ${next.name}</h4><div class="pbar2"><i style="width:${clamp(save.evalPts / next.need * 100, 0, 100)}%"></i></div><small>평가 점수 ${save.evalPts} / ${next.need} (오늘 ${pts >= 0 ? '+' : ''}${pts})<br>누적 경력 ${experience} / ${next.months}개월</small></div>`;
   for (const iv of invests) extra += `<div class="invest">${icon('sparkle')}<span>의원 매출이 늘어 원장님이 투자했어요: <b>${iv}</b></span></div>`;
   const nextEp = assignment(save.day + 1);
-  if (nextEp && nextEp.stage !== S.episode?.stage) extra += `<div class="invest"><span>다음 근무지 · <b>${hospitals[nextEp.stage - 1]} ${nextEp.unit}</b></span></div>`;
-  if (save.day === campaignLength) extra += '<div class="invest"><b>9년 6개월 · 근무일지 90편 완주</b> · 다음은 대학병원 자유 근무 또는 번외편 <a href="dispatch.html">한울역 검사소</a> · <a href="school.html">해솔초 보건실</a> · <a href="care.html">온유요양병원</a>입니다.</div>';
+  if (!replayDay && nextEp && nextEp.stage !== S.episode?.stage) extra += `<div class="invest"><span>다음 근무지 · <b>${hospitals[nextEp.stage - 1]} ${nextEp.unit}</b></span></div>`;
+  if (!reviewDay && save.day === campaignLength) extra += '<div class="invest">퇴근 후 이야기를 마치면 번외편 3개가 열려요.</div>';
   $('#res-extra').innerHTML = extra;
   $('#screen-result').classList.remove('hidden');
 }
@@ -2608,18 +2614,21 @@ function openEvening() {
     ? [{ id: 'report', icon: 'pen', name: '투약 사고 경위서 쓰기', desc: '밤 11시까지 경위서를… 멘탈 −10 · 회복량 감소', forced: true }]
     : [
       { id: 'rest', icon: 'sleep', name: '집에서 푹 쉬기', desc: '몸을 쉬게 한다 · 체력 회복 +15' },
-      { id: 'friend', icon: 'chat', name: '친구 만나 수다 떨기', desc: `${won(FRIEND_COST)} · 멘탈 회복 +20` },
+      { id: 'friend', icon: 'chat', name: '친구 만나 수다 떨기', desc: replayDay ? '친구와의 퇴근 후 이야기' : `${won(FRIEND_COST)} · 멘탈 회복 +20` },
       { id: 'diary', icon: 'book', name: '오늘 하루 돌아보기', desc: '일기를 쓰며 마음 정리 · 멘탈 +8, 체력 +5' },
     ];
   eveChoice = acts.some(a => a.id === r.choice) ? r.choice : acts[0].id;
   $('#eve-acts').innerHTML = `<div class="act-list">${acts.map((a) => `<button class="act ${a.forced ? 'forced' : ''} ${a.id === eveChoice ? 'on' : ''}" data-act="${a.id}"><span class="ai">${icon(a.icon)}</span><span><b>${a.name}</b><p>${a.desc}</p></span></button>`).join('')}</div>`;
+  $('#eve-shop').hidden = !!replayDay;
+  $('#eve-recovery').hidden = !!replayDay;
+  $('#btn-sleep').textContent = replayDay ? '이야기 보기' : '잠자기';
   renderShop();
   $('#screen-evening').classList.remove('hidden');
 }
 $('#eve-acts').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
-  if (b.dataset.act === 'friend' && save.money < FRIEND_COST) { toast('통장 잔고가 부족해요', 'warn'); return; }
+  if (!replayDay && b.dataset.act === 'friend' && save.money < FRIEND_COST) { toast('통장 잔고가 부족해요', 'warn'); return; }
   eveChoice = b.dataset.act;
   dayResult.choice = eveChoice;
   persist();
@@ -2630,6 +2639,7 @@ function eveningBudget() {
   return save.money - (eveChoice === 'friend' ? FRIEND_COST : 0);
 }
 function renderShop() {
+  if (replayDay) return;
   const available = eveningBudget();
   const home = HOMES[save.home];
   const shift = todayAssignment()?.shift;
@@ -2678,9 +2688,9 @@ $('#shop').addEventListener('click', (e) => {
 function sleepAndNext() {
   const r = save.pendingEvening;
   if (!r || r.day !== save.day) return;
-  if (eveChoice === 'friend' && save.money < FRIEND_COST) { toast('약속 비용이 부족해요. 다른 활동을 골라 주세요.', 'warn'); return; }
+  if (!replayDay && eveChoice === 'friend' && save.money < FRIEND_COST) { toast('약속 비용이 부족해요. 다른 활동을 골라 주세요.', 'warn'); return; }
   const next = recovery(save, r, eveChoice, HOMES[save.home], todayAssignment()?.shift);
-  if (eveChoice === 'friend') save.money -= FRIEND_COST;
+  if (!replayDay && eveChoice === 'friend') save.money -= FRIEND_COST;
   save.stamina = next.stamina;
   save.mental = next.mental;
   save.lastDoc = r.docId;
@@ -2698,15 +2708,22 @@ function sleepAndNext() {
   if (closing) eve.steps.push({ who: 'narr', text: closing });
   save.day++;
   delete save.pendingEvening;
-  persist();
-  chooseToday();
+  const finale = !reviewDay && r.day === campaignLength;
+  if (!finale && !replayDay) chooseToday();
   const music = { rest: 'home', diary: 'diary', friend: 'friend' };
   bgm.setScene(r.day <= stageLength ? music[eveChoice] || null : null);
   playScene(eve, () => {
     bgm.setScene(null);
-    if (r.day === campaignLength && !reviewDay) {
+    if (!reviewDay || replayDay) recordCareerBest(r.day, r.st.served, r.overtime + r.chartOT === 0);
+    if (replayDay) {
+      returnFromReplay();
+      return;
+    }
+    if (finale) {
+      chooseToday();
       refreshStartButton();
       $('#screen-start').classList.remove('hidden');
+      openJournal('bonus');
       return;
     }
     playStory(briefDoc, openBrief);
@@ -2878,25 +2895,22 @@ function pause(on) {
   syncMusic();
   $('#screen-pause').classList.toggle('hidden', !on);
 }
-function careerLabel(day) {
-  const chapter = calendar[day - 1];
-  return chapter ? `STAGE ${chapter.stage} · ${hospitals[chapter.stage - 1]} · ${chapter.episode} · ${chapter.tenure}` : '자유 근무 · 한빛대학병원';
-}
 function refreshStartButton() {
-  const ep = todayAssignment();
-  const eveningPreview = reviewDay && params.get('scene') === 'evening';
-  const excerpt = reviewDay && params.get('scene') === 'shift' && shiftScenes.get(reviewDay);
+  const eveningPreview = reviewDay && !replayDay && params.get('scene') === 'evening';
+  const excerpt = reviewDay && !replayDay && params.get('scene') === 'shift' && shiftScenes.get(reviewDay);
   $('#preview-shift').hidden = !excerpt && !eveningPreview;
   if (eveningPreview) $('#preview-shift').textContent = '예시 근무로 퇴근 후 체험';
   if (excerpt) $('#preview-shift').textContent = '장면 재생 · ' + excerpt.title;
-  $('#btn-reset').textContent = reviewDay > 0 ? '다른 근무 체험하기' : '처음부터 다시';
-  $('#start-stage').textContent = (reviewDay > 0 ? '개발 체험 · ' : '') + careerLabel(save.day);
-  $('#hospital-intro').textContent = ep?.guide || '';
-  $('#hospital-intro').hidden = !ep;
-  $('#screen-start .howto').hidden = !!ep;
-  const label = save.day > 1 ? `${episodeLabel(save.day)} 출근하기` : '출근하기';
-  $('#btn-start').textContent = save.pendingEvening ? `${episodeLabel(save.day)} 퇴근 후 이어하기` : label;
+  $('#btn-reset').textContent = replayDay ? '근무일지로' : reviewDay ? '다른 근무 체험하기' : '처음부터 다시';
+  updateStartMenu(save, { replayDay, reviewDay });
+  $('#btn-start').textContent = replayDay ? '다시 플레이' : save.pendingEvening ? '퇴근 후 이어하기'
+    : save.day > campaignLength ? '대학병원 자유 근무' : save.day > 1 ? '이어서 플레이' : '출근하기';
 }
+function returnFromReplay() {
+  const chapter = calendar[replayDay - 1];
+  location.replace(`./?journal=main&stage=${chapter.stage - 1}&ep=${chapter.localDay}`);
+}
+const openJournal = setupJournal(() => save, () => $('#btn-start').click());
 function chooseToday() {
   briefDoc = { ...pickDoctor(), _day: save.day };
   save.todayEp = save.day >= 6 && briefDoc.owner ? pickEpisode().id : null;
@@ -2941,8 +2955,10 @@ $('#btn-start').addEventListener('click', () => {
 $('#btn-tut-yes').addEventListener('click', () => startTutorial());
 $('#btn-tut-no').addEventListener('click', () => { save.tutDone = true; persist(); goToWork(); });
 $('#btn-reset').addEventListener('click', () => {
+  if (replayDay) { returnFromReplay(); return; }
   if (reviewDay > 0) { location.href = 'developer.html#hospital-episodes'; return; }
-  if (!confirm('저장된 진행 상황(돈, 집, 승진, 회차)을 모두 지울까요?')) return;
+  if (!confirm('본편 진행과 기록을 지울까요? 다시 완주할 때까지 번외편은 잠겨요.')) return;
+  resetCareerBest();
   save = defaultSave(); persist(); refreshStartButton(); updateChocoBtn();
 });
 $('#btn-pause').addEventListener('click', () => pause(true));
@@ -2953,6 +2969,7 @@ $('#btn-quit').addEventListener('click', () => {
     endTutorial(false);
     return;
   }
+  if (replayDay) { returnFromReplay(); return; }
   S.ended = true; bgm.setScene(null); persist();
   $('#screen-pause').classList.add('hidden');
   refreshStartButton();
@@ -3724,3 +3741,13 @@ window.__game = {
   },
   spots: { nurse: () => player.pos, doctor: () => ({ x: doctor.g.position.x, z: doctor.g.position.z }), lobby: () => R('desk', 0, 1), ward: () => R('ward', 0, 0), inject: () => R('inject', 0.5, 0), lead: () => lead.pos },
 };
+
+
+if (replayDay) requestAnimationFrame(goToWork);
+else if (!reviewDay && (params.has('journal') || params.has('replay'))) {
+  openJournal(params.get('journal'), {
+    stage: Number(params.get('stage') ?? NaN),
+    side: params.get('side'),
+    episode: Number(params.get('ep')),
+  });
+}

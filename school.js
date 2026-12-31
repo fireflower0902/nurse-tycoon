@@ -1,3 +1,4 @@
+import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
 import { bindSound } from './sound.js';
 import {days,memoryFor,exercises} from './school-days.js?v=27';
 import {newShift,advance,schedule,ready,taskName,duties,plans} from './school-shift.js';
@@ -9,23 +10,21 @@ const panel=$('#panel');
 const sky=$('#sky');
 const draw=schoolRoom($('canvas'));
 const music=new BackgroundMusic(true);
-const key='nurse-school-v1';
+const { key } = sideCampaigns.find(entry => entry.id === 'school');
 const requested=Number(new URLSearchParams(location.search).get('day'));
-const preview=!!days[requested-1];
 let records={},shift,labels=[],mode,day;
 try {
   const saved=JSON.parse(localStorage.getItem(key));
-  if(!preview) records=saved?.records||{};
+  records=saved?.records||{};
 } catch { $('#error').textContent='저장한 수첩을 열지 못했어요.'; }
 function save(){
-  if(preview)return;
   try{
     localStorage.setItem(key,JSON.stringify({records}));
     $('#error').textContent='';
   }catch{ $('#error').textContent='이 브라우저에 수첩을 저장하지 못했어요.'; }
 }
-bindSound(music, {preview});
-function nextDay(){return days.find(d=>!records[d.number])||days.at(-1);}
+bindSound(music);
+function nextDay(){return nextSideEpisode(records);}
 function show(view,title,body){
   mode=view;
   panel.innerHTML=body;
@@ -41,21 +40,21 @@ function text(node,value){
 }
 function calendar(){
   shift=null;
-  const unlocked=nextDay().number;
+  const unlocked=nextDay();
   const count=Object.keys(records).length;
   show('calendar','해솔초 · 출석부',`
-    <div class="kicker">${preview?'개발 체험 · 저장 안 함':count+'편 완료 · 정시 퇴근 '+Object.values(records).filter(r=>r.onTime).length+'회'}</div>
+    <div class="kicker">${count+'편 완료 · 정시 퇴근 '+Object.values(records).filter(r=>r.onTime).length+'회'}</div>
     <h1>선생님, 내일도 계세요?</h1>
     <small>3월 첫 출근부터 이듬해 2월 졸업식까지, 기억에 남은 이야기 30편을 담았어요.</small>
-    <div class="grid">${days.map(d=>`<button data-day="${d.number}" class="${d===day?'selected':records[d.number]?'done':''}" ${!preview&&d.number>unlocked?'disabled':''}>${d.number}</button>`).join('')}</div>
-    <small>다시 플레이하면 이후 이야기에서 새 선택을 기억해요.</small>`);
+    <div class="grid">${days.map(d=>`<button data-day="${d.number}" class="${d===day?'selected':records[d.number]?'done':''}" ${!records[d.number]&&d.number!==unlocked?'disabled':''}>${d.number}</button>`).join('')}</div>
+    <small>다시 플레이하면 정시 퇴근 기록만 갱신돼요.</small>`);
   for(const b of panel.querySelectorAll('[data-day]'))b.onclick=()=>brief(days[b.dataset.day-1]);
 }
 function brief(d){
   day=d;
   shift=null;
   const memory=memoryFor(day.number,records);
-  show('brief',preview?'체험 · 저장 안 함':'첫해 · '+day.chapter,`
+  show('brief',(records[d.number]?'다시 플레이 · ':'첫해 · ')+day.chapter,`
     <div class="row"><span class="kicker">${d.episode} · ${d.month}월 · ${d.chapter}</span><button id="days">출석부</button></div>
     <h1>${d.title}</h1>
     ${memory?`<small>${memory}</small>`:''}
@@ -199,17 +198,18 @@ function conversation(){
 function finish(){
   const s=shift;
   const onTime=s.time<=s.limit;
-  records[day.number]={choice:s.choice,onTime:onTime||!!records[day.number]?.onTime};
+  const previous=records[day.number];
+  records[day.number]={choice:previous?.choice??s.choice,onTime:onTime||!!previous?.onTime};
   save();
   const last=day.number===days.length;
   show('finish','해솔초 · 퇴근길',`<div class="kicker">${day.episode} · ${onTime?'정시 퇴근':'방과 후 '+Math.ceil(s.time-s.limit)+'초'}</div>
     <h1>${last?'지우의 졸업식, 나의 첫해':day.title}</h1>
     <p class="reply">${day.choices[s.choice][1]}</p>
     <p class="note">학생 ${s.done}명 복귀 · 일지 작성 완료<br>${day.duty} 완료 · 가장 긴 첫 대기 ${Math.ceil(s.maxWait)}초</p>
-    <small>${preview?'체험 기록은 이 창을 닫으면 사라져요.':last?'해솔초 보건실 30편을 모두 마쳤어요.':'이 브라우저의 보건실 수첩에 기록해요.'}</small>
-    <div class="row action"><button id="days">출석부</button><button class="go" id="next">${last?'본편으로 돌아가기':'다음 등교'}</button></div>`);
+    <small>${previous?'기존 이야기 선택은 그대로 남아요.':last?'해솔초 보건실 30편을 모두 마쳤어요.':'이 브라우저의 보건실 수첩에 기록해요.'}</small>
+    <div class="row action"><button id="days">출석부</button><button class="go" id="next">${previous||last?'근무일지로':'다음 등교'}</button></div>`);
   $('#days').onclick=calendar;
-  $('#next').onclick=()=>{if(last)location.href='./';else brief(days[day.number]);};
+  $('#next').onclick=()=>{if(previous||last)location.href=`./?journal=bonus&side=school&ep=${day.number}`;else brief(days[day.number]);};
 }
 let lastFrame=performance.now();
 function frame(now){
@@ -225,5 +225,5 @@ function frame(now){
   draw(shift,dt,now/1000,labels,studentTalk);
   requestAnimationFrame(frame);
 }
-brief(preview?days[requested-1]:nextDay());
+brief(days[sideEpisode(records, requested)-1]);
 requestAnimationFrame(frame);

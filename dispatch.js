@@ -1,3 +1,4 @@
+import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
 import { bindSound } from './sound.js';
 import { shifts, conditions } from './dispatch-days.js';
 import { plaza, plazaScale, plazaOffset } from './dispatch-plaza.js';
@@ -9,26 +10,24 @@ const sky = $('#sky');
 const draw = plaza($('canvas'));
 const music = new BackgroundMusic(true);
 const requested = Number(new URLSearchParams(location.search).get('day'));
-const preview = !!shifts[requested-1];
-const key = 'nurse-dispatch-2021-v1';
+const { key } = sideCampaigns.find(entry => entry.id === 'dispatch');
 const pay = 250000;
 const won = amount => amount.toLocaleString('ko-KR') + '원';
 const names = ['접수','검사 지원','귀가 안내'];
 let records = {};
 try {
   const saved = JSON.parse(localStorage.getItem(key));
-  if (!preview) records = saved?.records || {};
+  records = saved?.records || {};
 } catch { $('#error').textContent = '저장 기록을 읽을 수 없어요.'; }
 function save() {
-  if (preview) return;
   try {
     localStorage.setItem(key,JSON.stringify({records}));
     $('#error').textContent = '';
   } catch { $('#error').textContent = '브라우저에 저장하지 못했어요. 창을 닫으면 기록이 사라질 수 있어요.'; }
 }
-bindSound(music, {preview});
-const unlocked = () => shifts.find(d=>!records[d.day])?.day || 30;
-let day = shifts[(preview ? requested : unlocked())-1];
+bindSound(music);
+const unlocked = () => nextSideEpisode(records);
+let day = shifts[sideEpisode(records, requested)-1];
 let state, playing = false;
 function show(html, label) {
   panel.innerHTML=html;
@@ -42,9 +41,9 @@ function brief() {
   show(`<div class="row"><div class="kicker">파견 ${String(day.day).padStart(2,'0')}/30 · ${day.chapter}</div><button id="days">근무표</button></div>
     <h1>${day.title}</h1><p>${day.intro}</p>
     <p class="note"><b>${weather} · ${day.count}명 · ${day.seconds}초</b><br>${description}</p>
-    <small>파견 20만 + 위험수당 5만 · ${preview?'체험은 저장되지 않아요':records[day.day]?'이미 정산한 회차예요':'본편과 별도로 저장돼요'}</small>
+    <small>파견 20만 + 위험수당 5만 · ${records[day.day]?'이미 정산한 회차예요':'본편과 별도로 저장돼요'}</small>
     <div class="row action"><button id="guide">게임 방법</button><button id="start" class="go">${day.day===1&&!records[1]?'첫 근무 배우기':'근무 시작'}</button></div>`,
-    preview?'개발 체험 · 기록 미저장':'2021년 여름 · 파견 수첩');
+    '2021년 여름 · 파견 수첩');
   $('#days').onclick=calendar;
   $('#guide').onclick=guide;
   $('#start').onclick=day.day===1&&!records[1]?guide:start;
@@ -52,10 +51,10 @@ function brief() {
 function calendar() {
   music.setScene(null);
   const count=Object.keys(records).length;
-  show(`<div class="kicker">번외편 · ${preview?'전체 회차 체험':count+'회 근무 완료'}</div>
+  show(`<div class="kicker">번외편 · ${count}회 근무 완료</div>
     <h1>그해 여름, 임시선별검사소</h1>
-    <small>${preview?'원하는 날짜를 선택하세요. 체험 기록은 저장되지 않아요.':'누적 수당 '+won(count*pay)+' · 다시 해도 중복 지급되지 않아요.'}</small>
-    <div class="grid">${shifts.map(d=>`<button data-day="${d.day}" class="${d.day===day.day?'selected':records[d.day]?'done':''}" ${!preview&&d.day>unlocked()?'disabled':''}>${d.day}</button>`).join('')}</div>
+    <small>누적 수당 ${won(count*pay)} · 다시 해도 중복 지급되지 않아요.</small>
+    <div class="grid">${shifts.map(d=>`<button data-day="${d.day}" class="${d.day===day.day?'selected':records[d.day]?'done':''}" ${!records[d.day]&&d.day!==unlocked()?'disabled':''}>${d.day}</button>`).join('')}</div>
     <small>당시 파견 수당 사례를 바탕으로 재구성한 가상의 근무예요. 본편 보유금과 별도로 집계해요.</small>`,'한울역 · 근무표');
   for (const button of panel.querySelectorAll('[data-day]')) button.onclick=()=>{
     day=shifts[Number(button.dataset.day)-1];
@@ -253,7 +252,7 @@ function finish() {
   const s=state;
   const success=s.done>=s.target;
   const paid=!!records[day.day];
-  if(success&&!preview) {
+  if(success) {
     records[day.day]=Math.max(records[day.day]||0,s.done);
     save();
   }
@@ -264,11 +263,11 @@ function finish() {
     ${s.memory ? `<p class="note">${s.memory}</p>` : ''}
     <p>${success?day.ending:'윤 선생이 가장 긴 줄을 짚었다. “다음엔 한쪽에 두 분쯤 기다릴 때 미리 옮겨 볼까요?”'}</p>
     <p class="note">자율 휴식 ${s.breaks}회 · 강제 휴식 ${s.auto}회<br>
-    ${preview?'체험 근무 · 기록 미저장':!success?'다시 도전하면 이번 근무를 완료할 수 있어요.':(paid?'정산 완료':'+250,000원')+' · 누적 '+won(Object.keys(records).length*pay)}</p>
-    <div class="row"><button id="list">근무표</button><button id="next" class="go">${!success?'다시 도전':end?'본편으로 돌아가기':'다음 근무'}</button></div>`,'한울역 · 퇴근길');
+    ${!success?'다시 도전하면 이번 근무를 완료할 수 있어요.':(paid?'정산 완료':'+250,000원')+' · 누적 '+won(Object.keys(records).length*pay)}</p>
+    <div class="row"><button id="list">근무표</button><button id="next" class="go">${!success?'다시 도전':paid||end?'근무일지로':'다음 근무'}</button></div>`,'한울역 · 퇴근길');
   $('#list').onclick=calendar;
   $('#next').onclick=()=>{
-    if(success&&end) {location.href='./';return;}
+    if(success&&(paid||end)) {location.href=`./?journal=bonus&side=dispatch&ep=${day.day}`;return;}
     if(success) day=shifts[day.day];
     brief();
   };

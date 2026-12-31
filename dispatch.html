@@ -15,5 +15,8 @@
 <section id="panel"></section>
 <small id="error" role="alert"></small>
 </main>
-<script type="module" src="dispatch.js?v=29"></script>
+<script type="module">
+import { enterSideCampaign } from './side-entry.js?v=30';
+enterSideCampaign(() => import('./dispatch.js?v=30'));
+</script>
 </body></html>

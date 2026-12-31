@@ -36,7 +36,7 @@
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>간호사 타이쿤: 오늘도 칼퇴 실패 · 3D 모바일 타이쿤 게임</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="style.css?v=29" />
+  <link rel="stylesheet" href="style.css?v=30" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
   </script>
@@ -117,28 +117,37 @@
 
   <!-- 타이틀 -->
   <div id="screen-start" class="screen">
-    <div class="card">
-      <div class="brand-mark" data-icon="cross"></div>
-      <p id="start-stage" class="eyebrow">STAGE 1 · 햇살내과의원</p>
-      <h1>간호사 타이쿤</h1>
-      <p class="sub">오늘도 칼퇴 실패</p>
-      <p id="hospital-intro" hidden></p>
-      <ul class="howto">
-        <li><span data-icon="tap"></span><div><b>환자를 탭해서 일 시키기</b><small>간호사가 뛰어가서 처리 · 최대 5개 예약</small></div></li>
-        <li><span data-icon="syringe"></span><div><b>주사·수액은 약품장에서 챙기기</b><small>손은 두 개뿐 · 채혈 키트는 주사실에 비치</small></div></li>
-        <li><span data-icon="megaphone"></span><div><b>팀장님 지시 · 원장님 질문</b><small>지시는 제때, 의료지식 퀴즈는 정확하게</small></div></li>
-        <li><span data-icon="heart"></span><div><b>내 몸과 멘탈도 챙기기</b><small>팀장님 눈치 보며 화장실·간식·초코바</small></div></li>
-        <li><span data-icon="pinch"></span><div><b>노란 화살표가 나!</b><small>남색 화살표는 팀장님 · 두 손가락으로 확대</small></div></li>
-      </ul>
-      <button id="preview-shift" class="scene-link" hidden></button>
-      <button id="btn-start" class="primary">출근하기</button>
-      <button id="btn-howto" class="secondary"><span data-icon="tap"></span>첫 환자로 조작 배우기</button>
-      <nav class="extras" aria-label="번외편">
-        <a href="dispatch.html"><small>번외 01 · 파견 30회</small>한울역 검사소</a>
-        <a href="school.html"><small>번외 02 · 30편</small>해솔초 보건실</a>
-        <a href="care.html"><small>번외 03 · 30편</small>온유요양병원</a>
-      </nav>
-      <div class="title-options"><button class="ghost" data-sound>소리 끄기</button><button id="btn-reset" class="ghost">처음부터 다시</button></div>
+    <div class="card journal-card menu-card">
+      <div class="journal-header"><span class="journal-brand"><span data-icon="cross"></span>간호사 타이쿤</span><span id="menu-mode">오늘도 칼퇴 실패</span></div>
+      <div class="journal-hero">
+        <div><p id="start-stage">STAGE 1 · 햇살내과의원</p><h1 id="menu-title">첫 출근을 준비해요</h1><p id="menu-shift">동네 의원 · 주간 근무</p></div>
+      </div>
+      <div class="journal-body">
+        <div class="menu-resume"><span class="journal-kicker">오늘의 근무</span><h2 id="menu-next">내일 아침 여덟 시 반</h2><p id="menu-progress"></p><div id="menu-meter"></div></div>
+        <button id="preview-shift" class="scene-link" hidden></button>
+        <button id="btn-start" class="journal-action">출근하기</button>
+        <button id="btn-journal" class="journal-secondary"><span data-icon="book"></span>근무일지</button>
+        <button id="btn-bonus" class="journal-secondary" hidden><span data-icon="star"></span>번외편 고르기</button>
+        <p id="menu-locked" class="journal-note"></p>
+        <div class="title-options">
+          <button id="btn-howto" class="ghost">조작 배우기</button>
+          <button class="ghost" data-sound>소리 끄기</button>
+          <button id="btn-reset" class="ghost">처음부터 다시</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="screen-journal" class="screen hidden">
+    <div class="card journal-card">
+      <header class="journal-header">
+        <button id="journal-back" aria-label="시작 화면으로">‹</button>
+        <h2 id="journal-title" tabindex="-1">근무일지</h2>
+      </header>
+      <div class="journal-tabs">
+        <button data-journal-tab="main" aria-pressed="true" hidden>본편</button>
+        <button data-journal-tab="bonus" aria-pressed="false" hidden>번외편</button>
+      </div>
+      <div id="journal-body" class="journal-body"></div>
     </div>
   </div>
 
@@ -180,8 +189,10 @@
       <div id="eve-mood"></div>
       <div id="eve-acts"></div>
       <p id="eve-recovery" aria-live="polite"></p>
-      <div class="shop-head"><h3>쇼핑 · 내 살림</h3><span id="shop-money"></span></div>
-      <div id="shop"></div>
+      <div id="eve-shop">
+        <div class="shop-head"><h3>쇼핑 · 내 살림</h3><span id="shop-money"></span></div>
+        <div id="shop"></div>
+      </div>
       <button type="button" class="sound-switch" data-sound>소리 끄기</button>
       <button id="btn-sleep" class="primary">잠자기</button>
     </div>
@@ -343,6 +354,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js?v=29"></script>
+  <script type="module" src="game.js?v=30"></script>
 </body>
 </html>

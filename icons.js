@@ -79,6 +79,8 @@ export const ICONS = {
   warning: `<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01" stroke-width="2.6"/>`,
   volume: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>`,
   mute: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>`,
+  lock: `<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>`,
+  chevron: `<path d="m9 6 6 6-6 6"/>`,
   check: `<path d="M5 12.5l4.5 4.5L19 7.5"/>`,
   x: `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,
   play: `<path d="M7 4.5v15l12-7.5z" ${F}/>`,
