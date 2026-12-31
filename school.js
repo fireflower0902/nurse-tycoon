@@ -1,3 +1,4 @@
+import { bindSound } from './sound.js';
 import {days,memoryFor,exercises} from './school-days.js?v=27';
 import {newShift,advance,schedule,ready,taskName,duties,plans} from './school-shift.js';
 import {schoolRoom} from './school-room.js';
@@ -11,25 +12,19 @@ const music=new BackgroundMusic(true);
 const key='nurse-school-v1';
 const requested=Number(new URLSearchParams(location.search).get('day'));
 const preview=!!days[requested-1];
-let records={},muted=false,shift,labels=[],mode,day;
+let records={},shift,labels=[],mode,day;
 try {
   const saved=JSON.parse(localStorage.getItem(key));
   if(!preview) records=saved?.records||{};
-  muted=!!saved?.muted;
 } catch { $('#error').textContent='저장한 수첩을 열지 못했어요.'; }
 function save(){
   if(preview)return;
   try{
-    localStorage.setItem(key,JSON.stringify({records,muted}));
+    localStorage.setItem(key,JSON.stringify({records}));
     $('#error').textContent='';
   }catch{ $('#error').textContent='이 브라우저에 수첩을 저장하지 못했어요.'; }
 }
-function sound(){
-  music.setEnabled(!muted);
-  $('#sound').textContent=muted?'BGM 끔':'BGM 켬';
-}
-sound();
-$('#sound').onclick=()=>{muted=!muted;sound();save();};
+bindSound(music, {preview});
 function nextDay(){return days.find(d=>!records[d.number])||days.at(-1);}
 function show(view,title,body){
   mode=view;

@@ -1,3 +1,4 @@
+import { bindSound } from './sound.js';
 /* =========================================================
  * 간호사 타이쿤: 오늘도 칼퇴 실패 — STAGE 1 · 동네 의원 (v3)
  * Three.js (CDN importmap), 빌드 없음. 모바일 세로 화면 기준.
@@ -150,13 +151,14 @@ function defaultSave() {
   return {
     day: 1, calendarVersion: 2, money: 0, rating: 3.0, rank: 0, evalPts: 0, stamina: 100, mental: 100, home: 0, choco: 2,
     items: { cardigan: 0, shoes: 0, tumbler: 0 }, clinic: { ivBeds: 2, heatBeds: 2, tv: 0 },
-    revenue: 0, investIdx: 0, seen: {}, lastDoc: null, focus: ['auto', 'auto'], wardFocus: ['auto', 'auto'], muted: false, bgmMuted: false,
+    revenue: 0, investIdx: 0, seen: {}, lastDoc: null, focus: ['auto', 'auto'], wardFocus: ['auto', 'auto'],
   };
 }
 function loadSave() {
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!raw) return defaultSave();
+    delete raw.muted; delete raw.bgmMuted;
     const d = defaultSave();
     return { ...d, ...migrateCareer(raw), items: { ...d.items, ...(raw.items || {}) }, clinic: { ...d.clinic, ...(raw.clinic || {}) }, seen: raw.seen || {}, focus: raw.focus || d.focus };
   } catch (_) { return defaultSave(); }
@@ -175,27 +177,12 @@ function persist() {
 let save = !reviewDay ? loadSave() : { ...defaultSave(), day: reviewDay, tutDone: true };
 const todayAssignment = () => assignment(save.day);
 let S = null;
-const bgm = new BackgroundMusic(!save.bgmMuted);
-const bgmButtons = document.querySelectorAll('[data-bgm]');
-function showBgmSetting() {
-  for (const button of bgmButtons) {
-    button.textContent = save.bgmMuted ? 'BGM 꺼짐' : 'BGM 켜짐';
-    button.setAttribute('aria-pressed', String(!save.bgmMuted));
-  }
-}
+const bgm = new BackgroundMusic(true);
+const sound = bindSound(bgm, {preview: !!reviewDay, icon, onChange: updateSpeech});
 function syncMusic() {
   bgm.setHeld(document.hidden || !!(S && !S.ended && S.paused));
   bgm.setFocus(bgm.scene === 'clinic' && (CS.active || blood.open || quiz.open));
 }
-for (const button of bgmButtons) button.addEventListener('click', e => {
-  e.stopPropagation();
-  save.bgmMuted = !save.bgmMuted;
-  if (careerBeforeTutorial) careerBeforeTutorial.bgmMuted = save.bgmMuted;
-  bgm.setEnabled(!save.bgmMuted);
-  showBgmSetting();
-  persist();
-});
-showBgmSetting();
 const maxStat = () => HOMES[save.home].max;
 const trayCap = () => 2 + (save.items.cardigan ? 1 : 0);
 
@@ -2896,8 +2883,6 @@ function careerLabel(day) {
   return chapter ? `STAGE ${chapter.stage} · ${hospitals[chapter.stage - 1]} · ${chapter.episode} · ${chapter.tenure}` : '자유 근무 · 한빛대학병원';
 }
 function refreshStartButton() {
-  bgm.setEnabled(!save.bgmMuted);
-  showBgmSetting();
   const ep = todayAssignment();
   const eveningPreview = reviewDay && params.get('scene') === 'evening';
   const excerpt = reviewDay && params.get('scene') === 'shift' && shiftScenes.get(reviewDay);
@@ -3086,8 +3071,10 @@ function pickVoice() {
   koVoice = vs.find((v) => /yuna|sora|heami|google/i.test(v.name)) || vs[0] || null;
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let utteranceId = 0;
 function speakLine(who, text, onEnd) {
-  if (save.muted || !('speechSynthesis' in window)) { onEnd && onEnd(false); return; }
+  const id = ++utteranceId;
+  if (sound.muted || !('speechSynthesis' in window)) { onEnd && onEnd(false); return; }
   speechSynthesis.cancel();
   let t = text.replace(/\([^)]*\)\s*/g, '').trim();          // 지문 (정색하며) 제거
   if (!t) t = text.replace(/[()]/g, '');                    // 속마음 대사는 괄호만 벗겨 읽기
@@ -3097,24 +3084,24 @@ function speakLine(who, text, onEnd) {
   const [pitch, rate] = VOICE[who] || VOICE.narr;
   u.pitch = pitch; u.rate = rate;
   let fired = false;
-  const fin = () => { if (!fired) { fired = true; onEnd && onEnd(true); } };
+  const fin = () => { if (!fired && id === utteranceId) { fired = true; onEnd && onEnd(true); } };
   u.onend = fin; u.onerror = fin;
   speechSynthesis.speak(u);
   try { speechSynthesis.resume(); } catch (_) {}
   CS.voiceTried = true;
 }
-function renderMute() {
-  const b = $('#cs-mute');
-  b.innerHTML = icon(save.muted ? 'mute' : 'volume');
-  b.classList.toggle('off', save.muted);
+function updateSpeech(muted) {
+  if (!CS.active) return;
+  if (muted) {
+    $('#cs-sound-hint').classList.add('hidden');
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  } else if (CS.cur && CS.typing && !quiz.open) {
+    CS.wait = 0;
+    CS.spoken = false;
+    CS.speakStart = performance.now();
+    speakLine(CS.cur.who, CS.cur.text, () => { CS.spoken = true; });
+  }
 }
-$('#cs-mute').addEventListener('click', (e) => {
-  e.stopPropagation();
-  save.muted = !save.muted; persist(); renderMute();
-  if (save.muted && 'speechSynthesis' in window) speechSynthesis.cancel();
-  else if (CS.active && CS.cur) speakLine(CS.cur.who, CS.cur.text, () => { CS.spoken = true; });
-});
-renderMute();
 function csInit() {
   if (CS.renderer) return;
   CS.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -3493,7 +3480,7 @@ function playScene(story, done) {
   CS.steps = story.steps.slice();
   CS.i = -1; CS.t = 0; CS.done = done; CS.active = true; CS.speaker = null;
   $('#cs-title').textContent = story.title;
-  if (!save.muted && !CS.hintShown) {
+  if (!sound.muted && !CS.hintShown) {
     CS.hintShown = true;
     const h = $('#cs-sound-hint'); h.classList.remove('hidden');
     setTimeout(() => h.classList.add('hidden'), 4500);
@@ -3513,7 +3500,7 @@ function csShow(who, text) {
   CS.cur = { who, text };
   $('#cs-text').textContent = '';
   CS.wait = 0;
-  CS.spoken = save.muted || !('speechSynthesis' in window);
+  CS.spoken = sound.muted || !('speechSynthesis' in window);
   CS.speakStart = performance.now();
   speakLine(who, text, () => { CS.spoken = true; });
 }
@@ -3550,7 +3537,7 @@ $('#cutscene').addEventListener('click', (e) => {
   if (e.target.closest('#cs-skip')) { if (!quiz.open) csEnd(false); return; }
   if (!CS.active || quiz.open) return;
   // iOS: 첫 탭에서 음성이 아직 안 나오면 현재 대사를 다시 읽어 음성을 깨움
-  if (!save.muted && 'speechSynthesis' in window && !CS.unlocked) {
+  if (!sound.muted && 'speechSynthesis' in window && !CS.unlocked) {
     CS.unlocked = true;
     if (!speechSynthesis.speaking && CS.cur) { speakLine(CS.cur.who, CS.cur.text, () => { CS.spoken = true; }); CS.speakStart = performance.now(); CS.spoken = false; return; }
   }
@@ -3567,7 +3554,7 @@ function csFrame(dt, t) {
       CS.wait += dt;
       const readT = Math.max(3.2, tp.text.length * 0.12);           // 음소거일 때 읽는 시간
       const voiceDone = CS.spoken || (performance.now() - CS.speakStart) / 1000 > tp.text.length * 0.3 + 4; // 음성 안전장치
-      if (save.muted ? CS.wait > readT : (voiceDone && CS.wait > 1.0)) csNext();
+      if (sound.muted ? CS.wait > readT : (voiceDone && CS.wait > 1.0)) csNext();
     }
   }
   // 캐릭터 연기
@@ -3659,7 +3646,7 @@ function tutSteps() {
 function startTutorial() {
   if (careerBeforeTutorial) return;
   careerBeforeTutorial = save;
-  save = { ...defaultSave(), muted: save.muted, bgmMuted: save.bgmMuted };
+  save = defaultSave();
   updateChocoBtn();
   $('#screen-start').classList.add('hidden'); $('#screen-tutask').classList.add('hidden'); $('#screen-help').classList.add('hidden');
   newDay({ ...DOCTORS[0], quiz: false, _day: 0 });

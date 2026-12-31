@@ -708,9 +708,10 @@ button.primary.danger { background: #e53935; box-shadow: 0 8px 20px rgba(229,57,
 
 #eve-recovery { margin: 10px 0; color: var(--ink); background: #e7f3ee; border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.6; }
 
-.bgm-switch { cursor: pointer; font: inherit; font-size: 12px; font-weight: 650; color: #31564e; background: #e6f1ec; border: 1px solid #acc7bb; border-radius: 12px; padding: 6px 10px; margin: 4px 0; white-space: nowrap; }
-.bgm-switch[aria-pressed="false"] { color: #535e5a; background: #f1f1ed; }
-.cs-btns .bgm-switch { margin: 0; color: white; background: rgba(20,46,44,.74); border-color: transparent; }
+.sound-switch { cursor: pointer; font: inherit; font-size: 12px; font-weight: 650; color: #31564e; background: #e6f1ec; border: 1px solid #acc7bb; border-radius: 12px; padding: 6px 10px; margin: 4px 0; white-space: nowrap; }
+.sound-switch.off { color: #535e5a; background: #f1f1ed; }
+.title-options { display:flex; justify-content:center; }
+.title-options button.ghost { width:auto; }
 
 .extras { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:10px }
 .extras a { color:#1d5384; background:#e8f3ff; padding:10px 4px; font-weight:800; font-size:14px; text-decoration:none; border-radius:14px }

@@ -1,3 +1,4 @@
+import { bindSound } from './sound.js';
 import { shifts, conditions } from './dispatch-days.js';
 import { plaza, plazaScale, plazaOffset } from './dispatch-plaza.js';
 import { BackgroundMusic } from './bgm.js';
@@ -13,25 +14,19 @@ const key = 'nurse-dispatch-2021-v1';
 const pay = 250000;
 const won = amount => amount.toLocaleString('ko-KR') + '원';
 const names = ['접수','검사 지원','귀가 안내'];
-let records = {}, muted = false;
+let records = {};
 try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (!preview) records = saved?.records || {};
-  muted = !!saved?.muted;
 } catch { $('#error').textContent = '저장 기록을 읽을 수 없어요.'; }
 function save() {
   if (preview) return;
   try {
-    localStorage.setItem(key,JSON.stringify({records,muted}));
+    localStorage.setItem(key,JSON.stringify({records}));
     $('#error').textContent = '';
   } catch { $('#error').textContent = '브라우저에 저장하지 못했어요. 창을 닫으면 기록이 사라질 수 있어요.'; }
 }
-function sound() {
-  music.setEnabled(!muted);
-  $('#sound').textContent = muted ? 'BGM 끔' : 'BGM 켬';
-}
-sound();
-$('#sound').onclick = () => { muted=!muted; sound(); save(); };
+bindSound(music, {preview});
 const unlocked = () => shifts.find(d=>!records[d.day])?.day || 30;
 let day = shifts[(preview ? requested : unlocked())-1];
 let state, playing = false;

@@ -36,7 +36,7 @@
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>간호사 타이쿤: 오늘도 칼퇴 실패 · 3D 모바일 타이쿤 게임</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=29" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
   </script>
@@ -138,7 +138,7 @@
         <a href="school.html"><small>번외 02 · 30편</small>해솔초 보건실</a>
         <a href="care.html"><small>번외 03 · 30편</small>온유요양병원</a>
       </nav>
-      <button id="btn-reset" class="ghost">처음부터 다시</button>
+      <div class="title-options"><button class="ghost" data-sound>소리 끄기</button><button id="btn-reset" class="ghost">처음부터 다시</button></div>
     </div>
   </div>
 
@@ -153,7 +153,7 @@
       </div>
       <div id="brief-body" class="btab" data-btab="today"></div>
       <div id="brief-map" class="btab hidden" data-btab="map"></div>
-      <button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button>
+      <button type="button" class="sound-switch" data-sound>소리 끄기</button>
       <button id="btn-brief-go" class="primary">근무 시작</button>
       <button id="btn-brief-look" class="secondary"><span data-icon="expand"></span>3D로 미리 둘러보기</button>
     </div>
@@ -182,7 +182,7 @@
       <p id="eve-recovery" aria-live="polite"></p>
       <div class="shop-head"><h3>쇼핑 · 내 살림</h3><span id="shop-money"></span></div>
       <div id="shop"></div>
-      <button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button>
+      <button type="button" class="sound-switch" data-sound>소리 끄기</button>
       <button id="btn-sleep" class="primary">잠자기</button>
     </div>
   </div>
@@ -315,7 +315,7 @@
   <div id="cutscene" class="hidden">
     <div id="cs-stage"></div>
     <div class="cs-bar top"></div><div class="cs-bar bottom"></div>
-    <div class="cs-head"><span id="cs-title"></span><span class="cs-btns"><span id="cs-sound-hint" class="hidden">소리가 안 나면 무음 모드를 꺼 주세요</span><button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button><button id="cs-mute" aria-label="음성 켜기/끄기"></button><button id="cs-skip">건너뛰기 ›</button></span></div>
+    <div class="cs-head"><span id="cs-title"></span><span class="cs-btns"><span id="cs-sound-hint" class="hidden">소리가 안 나면 무음 모드를 꺼 주세요</span><button id="cs-mute" data-sound aria-label="소리 끄기"></button><button id="cs-skip">건너뛰기 ›</button></span></div>
     <div id="cs-box"><b id="cs-who"></b><p id="cs-text"></p><span class="cs-next">탭해서 계속</span></div>
   </div>
 
@@ -337,12 +337,12 @@
       <div class="brand-mark soft" data-icon="pause"></div>
       <h2>잠깐 숨 돌리는 중</h2>
       <button id="btn-resume" class="primary">계속하기</button>
-      <button type="button" class="bgm-switch" data-bgm aria-label="배경음악" aria-pressed="true">BGM 켜짐</button>
+      <button type="button" class="sound-switch" data-sound>소리 끄기</button>
       <button id="btn-help2" class="secondary"><span data-icon="help"></span>도움말</button>
       <button id="btn-quit" class="ghost">타이틀로</button>
     </div>
   </div>
 
-  <script type="module" src="game.js?v=28"></script>
+  <script type="module" src="game.js?v=29"></script>
 </body>
 </html>

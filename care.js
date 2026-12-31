@@ -1,3 +1,4 @@
+import { bindSound } from './sound.js';
 import {days,people,memory} from './care-days.js';
 import {start,order,status,advance,score} from './care-shift.js';
 import {careRoom} from './care-room.js';
@@ -8,10 +9,9 @@ const draw=careRoom($('canvas'));
 const requested=Number(new URLSearchParams(location.search).get('day'));
 const preview=!!days[requested-1];
 const key='nurse-care-v1';
-let records={},muted=false,s,d,view,help=false;
+let records={},s,d,view,help=false;
 try{
  const data=JSON.parse(localStorage.getItem(key));
- muted=!!data?.muted;
  if(!preview)for(const day of days){
   const r=data?.records?.[day.number];
   if([0,1].includes(r?.choice))records[day.number]=r;
@@ -19,16 +19,11 @@ try{
 }catch{$('#error').textContent='저장 기록을 읽지 못했어요.';}
 function save(){
  if(preview)return;
- try{localStorage.setItem(key,JSON.stringify({records,muted}));$('#error').textContent='';}
+ try{localStorage.setItem(key,JSON.stringify({records}));$('#error').textContent='';}
  catch{$('#error').textContent='이 기기에서 진행 상황을 저장할 수 없어요.';}
 }
-const music=new BackgroundMusic(!muted);
-function sound(){
- $('#sound').textContent=muted?'BGM 끔':'BGM 켬';
- music.setEnabled(!muted);
-}
-sound();
-$('#sound').onclick=()=>{muted=!muted;sound();save();};
+const music=new BackgroundMusic(true);
+bindSound(music, {preview});
 function show(mode,caption,body){
  view=mode;
  panel.className=mode;
