@@ -2450,7 +2450,11 @@ function frameLogic(dt) {
   }
   if (S.episode) updateAdmin(dt);
   updateSpawns(); updateLunch(); updateDoctor(dt); updatePatients(dt); updateBeds(dt); updateBody(dt);
-  if (!S.episode) { updatePhone(dt); updateErrand(dt); updateDoctorEvents(); updateBoss(dt); }
+  if (!S.episode) {
+    updatePhone(dt); updateErrand(dt); updateDoctorEvents();
+    if (quiz.open) return;
+    updateBoss(dt);
+  }
   for (const m of mates) mateThink(m);
   for (const a of allActors()) updateActor(a, dt);
   updateClock(); updateHud();
@@ -2464,11 +2468,12 @@ function frame(ts) {
     if (!S || (!S.paused && !S.modal)) animateWorld(dt, ts / 1000 + k * dt);
   }
   animateBlood(dt);
-  if (S && S.modal) updateBubbles();
+  if (S && S.modal && !quiz.open) updateBubbles();
   updateCoach();
   syncMusic();
-  if (CS.active) csFrame(dt, ts / 1000);
-  else renderer.render(scene, camera);
+  if (CS.active) {
+    if (!quiz.open) csFrame(dt, ts / 1000);
+  } else renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
@@ -3029,7 +3034,8 @@ const QUIZ = [
   { q: '알코올 손소독제로 손 위생을 할 때 권장 시간은?', o: ['20~30초', '3~5초', '2분', '5분'], a: 0, e: 'WHO 권고: 알코올 손소독 <b>20~30초</b>, 물과 비누는 40~60초.' },
   { q: '성인의 정상 체온(구강)으로 가장 적절한 것은?', o: ['36.5℃', '35.0℃', '38.5℃', '39.5℃'], a: 0, e: '구강 체온은 보통 <b>36.5℃</b> 안팎이 정상이에요.' },
 ];
-const quiz = { open: false, cb: null, ans: -1, timer: null, used: [] };
+const QUIZ_TIME_MS = 20000;
+const quiz = { open: false, cb: null, ans: -1, timer: null, startedAt: 0, used: [] };
 function openQuiz(who, cb) {
   let pool = QUIZ.map((_, i) => i).filter((i) => !quiz.used.includes(i));
   if (!pool.length) { quiz.used = []; pool = QUIZ.map((_, i) => i); }
@@ -3044,15 +3050,28 @@ function openQuiz(who, cb) {
   const exp = $('#quiz-exp'); exp.innerHTML = Q.e; exp.classList.add('hidden');
   $('#quiz-ok').classList.add('hidden');
   $('#screen-quiz').classList.remove('hidden');
-  let left = 10;
-  const bar = $('#quiz-timer');
-  bar.style.transform = 'scaleX(1)';
+  quiz.startedAt = performance.now();
+  const bar = $('#quiz-timer'), countdown = $('#quiz-seconds');
+  const tick = () => {
+    const remaining = Math.max(0, QUIZ_TIME_MS - (performance.now() - quiz.startedAt));
+    bar.style.transform = `scaleX(${remaining / QUIZ_TIME_MS})`;
+    const text = `${Math.ceil(remaining / 1000)}초`;
+    if (countdown.textContent !== text) countdown.textContent = text;
+    if (!remaining) answerQuiz(-1);
+  };
   clearInterval(quiz.timer);
-  quiz.timer = setInterval(() => { left -= 0.05; bar.style.transform = `scaleX(${Math.max(0, left / 10)})`; if (left <= 0) answerQuiz(-1); }, 50);
+  bar.style.transform = 'scaleX(1)';
+  countdown.textContent = `${QUIZ_TIME_MS / 1000}초`;
+  quiz.timer = setInterval(tick, 50);
 }
 function answerQuiz(k) {
   if (quiz.result !== undefined && quiz.result !== null) return;
   clearInterval(quiz.timer);
+  if (performance.now() - quiz.startedAt >= QUIZ_TIME_MS) {
+    k = -1;
+    $('#quiz-timer').style.transform = 'scaleX(0)';
+    $('#quiz-seconds').textContent = '0초';
+  }
   quiz.result = k === quiz.ans;
   $('#quiz-opts').querySelectorAll('button').forEach((b, i) => { b.disabled = true; if (i === quiz.ans) b.classList.add('ok'); else if (i === k) b.classList.add('bad'); });
   if (k === -1) $('#quiz-who').textContent = '시간 초과!';
@@ -3062,6 +3081,8 @@ function answerQuiz(k) {
 $('#quiz-opts').addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b && quiz.open) answerQuiz(+b.dataset.k); });
 $('#quiz-ok').addEventListener('click', () => {
   const ok = quiz.result, cb = quiz.cb;
+  const pausedFor = performance.now() - quiz.startedAt;
+  for (const bubble of bubbles) bubble.until += pausedFor;
   quiz.open = false; quiz.result = null; quiz.cb = null;
   $('#screen-quiz').classList.add('hidden');
   if (S && !S.ended) S.modal = false;
@@ -3567,7 +3588,7 @@ $('#cutscene').addEventListener('click', (e) => {
 });
 function csFrame(dt, t) {
   CS.t += dt;
-  if (CS.typing && !quiz.open) {
+  if (CS.typing) {
     const tp = CS.typing;
     if (tp.n < tp.text.length) { tp.n = Math.min(tp.text.length, tp.n + dt * 14); $('#cs-text').textContent = tp.text.slice(0, Math.floor(tp.n)); }
     else {
@@ -3577,6 +3598,7 @@ function csFrame(dt, t) {
       if (sound.muted ? CS.wait > readT : (voiceDone && CS.wait > 1.0)) csNext();
     }
   }
+  if (quiz.open) return;
   // 캐릭터 연기
   const sp = CS.speaker && CS.cast[CS.speaker === 'boss' && CS.cast.sub ? 'sub' : CS.speaker];
   for (const [k, c] of Object.entries(CS.cast)) {

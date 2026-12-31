@@ -565,6 +565,7 @@ button.primary.danger { background: #e53935; box-shadow: 0 8px 20px rgba(229,57,
 #screen-quiz { z-index: 110; }
 .card.quiz { text-align: left; }
 .quiz-top { display: flex; align-items: center; gap: 8px; }
+#quiz-seconds { margin-left: auto; padding: 4px 8px; border-radius: 8px; color: #704321; background: #fff1da; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .quiz-badge { width: 32px; height: 32px; border-radius: 10px; background: var(--violet-l); color: var(--violet); font-size: 18px; }
 .card.quiz h2 { font-size: 18px; line-height: 1.45; margin: 10px 0 8px; }
 #quiz-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
