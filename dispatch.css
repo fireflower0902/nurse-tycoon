@@ -42,3 +42,11 @@ header button[data-sound].off{color:#774925;background:#fff1da}
 header button[data-sound][hidden]{display:none}
 header button[data-sound] svg{width:22px;height:22px;pointer-events:none}
 header button[data-sound]:focus-visible{outline:2px solid #2c8167;outline-offset:2px}
+
+#panel .story-voice-button {
+  align-self: start;
+  width: max-content;
+  margin: 0 0 .55rem;
+  padding: .45rem .7rem;
+  font-size: .75rem;
+}

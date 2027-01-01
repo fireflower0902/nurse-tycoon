@@ -98,6 +98,15 @@ export function afterWork(day) {
   return { opening, rest, friend, reply, diary };
 }
 
+export function wardEveningSummary(beds, served) {
+  const handover = served < beds ? '남은 일은 다음 팀에 넘겼다.' : '마지막 칸까지 읽고 인계장을 덮었다.';
+  return `오늘은 ${beds}개 침상 중 ${served}곳의 업무를 마쳤다. ${handover}`;
+}
+
+export function outpatientEveningSummary(rx = 0) {
+  return `처방전을 ${rx}번 건넸다. 이제 주머니에서 내 집 열쇠를 찾는다.`;
+}
+
 export function recovery(save, result, choice, home, shift) {
   let body = home.recS;
   let mind = home.recM;

@@ -1,3 +1,5 @@
+import { prepareCaption } from './story-caption.js?v=1';
+import { createStoryVoice } from './story-voice.js?v=2';
 import { bindSound } from './sound.js?v=31';
 import { careerKey, completedCareer, recordCareerBest, resetCareerBest } from './progress.js';
 import { setupJournal, updateStartMenu } from './journal.js';
@@ -6,10 +8,10 @@ import { setupJournal, updateStartMenu } from './journal.js';
  * Three.js (CDN importmap), 빌드 없음. 모바일 세로 화면 기준.
  * ========================================================= */
 import * as THREE from 'three';
-import { BackgroundMusic } from './bgm.js?v=31';
+import { BackgroundMusic } from './bgm.js?v=33';
 import { hospitals, assignment, bedsidePlan, migrateCareer, arrivalInterval } from './hospital.js?v=27';
 import { stageLength, campaignLength, calendar, episodeLabel } from './career-story.js?v=27';
-import { afterWork, recovery } from './evenings.js?v=27';
+import { afterWork, recovery, wardEveningSummary, outpatientEveningSummary } from './evenings.js?v=33';
 import { shiftScenes } from './shift-scenes.js';
 import { icon, hydrateIcons, EMOJI_ICON } from './icons.js?v=31';
 import { box, cyl, sph, mesh, makeChibi, makeNurse, makeLead, makeDoctor, makePatientModel, heldItemMesh, setPose, animateChibi, CHAR_SCALE } from './models.js?v=17';
@@ -183,6 +185,7 @@ let save = !reviewDay ? careerSave : { ...defaultSave(), day: reviewDay, tutDone
 const todayAssignment = () => assignment(save.day);
 let S = null;
 const bgm = new BackgroundMusic(true);
+const storyVoice = createStoryVoice(active => bgm.setVoiceActive(active));
 const sound = bindSound(bgm, {preview: !!reviewDay, onChange: updateSpeech});
 function syncMusic() {
   bgm.setHeld(document.hidden || !!(S && !S.ended && S.paused));
@@ -3097,44 +3100,26 @@ const WHO = {
   patient: { name: '어르신', color: '#8463a0' }, family: { name: '보호자', color: '#496587' }, child: { name: '아이', color: '#9a6026' },
   friend: { name: '수진 (친구)', color: '#8b6cf0' },
 };
-// ---- 음성 (Web Speech API) ----
-const VOICE = { boss: [0.72, 0.92], sub: [0.85, 0.95], lead: [1.12, 1.0], me: [1.3, 0.95], park: [1.45, 1.02], lee: [1.2, 0.92], friend: [1.4, 1.05], narr: [1.0, 0.9] };
-let koVoice = null;
-function pickVoice() {
-  if (!('speechSynthesis' in window)) return;
-  const vs = speechSynthesis.getVoices().filter((v) => /^ko/i.test(v.lang));
-  koVoice = vs.find((v) => /yuna|sora|heami|google/i.test(v.name)) || vs[0] || null;
-}
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-let utteranceId = 0;
-function speakLine(who, text, onEnd) {
-  const id = ++utteranceId;
-  if (sound.muted || !('speechSynthesis' in window)) { onEnd && onEnd(false); return; }
-  speechSynthesis.cancel();
-  let t = text.replace(/\([^)]*\)\s*/g, '').trim();          // 지문 (정색하며) 제거
-  if (!t) t = text.replace(/[()]/g, '');                    // 속마음 대사는 괄호만 벗겨 읽기
-  t = t.replace(/[“”]/g, '').replace(/…/g, ', ').replace(/~/g, '');
-  const u = new SpeechSynthesisUtterance(t);
-  u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice;
-  const [pitch, rate] = VOICE[who] || VOICE.narr;
-  u.pitch = pitch; u.rate = rate;
-  let fired = false;
-  const fin = () => { if (!fired && id === utteranceId) { fired = true; onEnd && onEnd(true); } };
-  u.onend = fin; u.onerror = fin;
-  speechSynthesis.speak(u);
-  try { speechSynthesis.resume(); } catch (_) {}
-  CS.voiceTried = true;
+function speakCurrentLine() {
+  if (!CS.cur || sound.muted) return;
+  const { who, text } = CS.cur;
+  const role = CS.subDoc && (who === 'sub' || who === 'boss') ? CS.subDoc.id : who;
+  CS.spoken = false;
+  CS.speakStart = performance.now();
+  storyVoice.play([[role, text]], heard => {
+    CS.spoken = true;
+    CS.voiceFailed = !heard;
+  });
 }
 function updateSpeech(muted) {
   if (!CS.active) return;
   if (muted) {
     $('#cs-sound-hint').classList.add('hidden');
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
-  } else if (CS.cur && CS.typing && !quiz.open) {
+    storyVoice.stop();
     CS.wait = 0;
-    CS.spoken = false;
-    CS.speakStart = performance.now();
-    speakLine(CS.cur.who, CS.cur.text, () => { CS.spoken = true; });
+  } else if (CS.typing && !quiz.open) {
+    CS.wait = 0;
+    speakCurrentLine();
   }
 }
 function csInit() {
@@ -3239,8 +3224,8 @@ function eveningStory(r, choice) {
     const morning = ep?.shift === '야간';
     const steps = [{ who: 'narr', text: night.opening }];
     let detail;
-    if (ep?.patients) detail = `오늘은 ${ep.patients}개 침상 중 ${r.st.served}곳의 업무를 마쳤다. ${r.st.served < ep.patients ? '남은 일은 다음 팀에 넘겼다.' : '마지막 칸까지 읽고 인계장을 덮었다.'}`;
-    else if (ep) detail = `처방전을 ${r.st.rx || 0}번 건넸다. 이제 주머니에서 내 집 열쇠를 찾는다.`;
+    if (ep?.patients) detail = wardEveningSummary(ep.patients, r.st.served);
+    else if (ep) detail = outpatientEveningSummary(r.st.rx || 0);
     else if (r.st.harass) detail = '그 말에 바로 대꾸하지 못한 게 떠오른다. 그 자리에서 웃었다고 괜찮았던 건 아니다.';
     else if (r.st.rude >= 2) detail = '목소리가 커질 때마다 어깨를 움츠렸더니 옷을 갈아입어도 어깨가 무겁다.';
     else if (r.st.taeum) detail = '여럿 앞에서 들은 핀잔이 혼자 있을 때 더 또렷하게 들린다.';
@@ -3517,6 +3502,7 @@ function playScene(story, done) {
     if (CS.cast[key].enter) ch.g.position.x += 3.5;
     CS.cast[key].tx = c.x;
   }
+  CS.subDoc = story.subDoc;
   WHO.sub.name = story.subDoc ? story.subDoc.name : '';
   CS.steps = story.steps.slice();
   CS.i = -1; CS.t = 0; CS.done = done; CS.active = true; CS.speaker = null;
@@ -3537,16 +3523,16 @@ function csShow(who, text) {
   const w = $('#cs-who');
   if (who === 'narr') { w.textContent = ''; } else { w.textContent = WHO[who].name; w.style.setProperty('--who', WHO[who].color); }
   CS.speaker = who === 'narr' ? null : who;
-  CS.typing = { text, n: 0 };
+  CS.typing = { ...prepareCaption($('#cs-text'), text), n: 0 };
   CS.cur = { who, text };
-  $('#cs-text').textContent = '';
   CS.wait = 0;
-  CS.spoken = sound.muted || !('speechSynthesis' in window);
-  CS.speakStart = performance.now();
-  speakLine(who, text, () => { CS.spoken = true; });
+  CS.spoken = sound.muted;
+  CS.voiceFailed = CS.voiceRetried = false;
+  speakCurrentLine();
 }
 function csNext() {
   if (quiz.open) return;
+  storyVoice.stop();
   CS.i++;
   if (CS.i >= CS.steps.length) { csEnd(); return; }
   const st = CS.steps[CS.i];
@@ -3569,7 +3555,7 @@ function csEnd(finished = true) {
   CS.camera.zoom = 1; CS.camera.updateProjectionMatrix();
   CS.scene.traverse(obj => obj.geometry?.dispose());
   CS.prop = null;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  storyVoice.stop();
   $('#cutscene').classList.add('hidden');
   const d = CS.done; CS.done = null;
   if (d) d(finished);
@@ -3577,24 +3563,30 @@ function csEnd(finished = true) {
 $('#cutscene').addEventListener('click', (e) => {
   if (e.target.closest('#cs-skip')) { if (!quiz.open) csEnd(false); return; }
   if (!CS.active || quiz.open) return;
-  // iOS: 첫 탭에서 음성이 아직 안 나오면 현재 대사를 다시 읽어 음성을 깨움
-  if (!sound.muted && 'speechSynthesis' in window && !CS.unlocked) {
-    CS.unlocked = true;
-    if (!speechSynthesis.speaking && CS.cur) { speakLine(CS.cur.who, CS.cur.text, () => { CS.spoken = true; }); CS.speakStart = performance.now(); CS.spoken = false; return; }
+  if (!sound.muted && CS.voiceFailed && !CS.voiceRetried) {
+    CS.voiceRetried = true;
+    speakCurrentLine();
+    return;
   }
-  if (CS.typing && CS.typing.n < CS.typing.text.length) { CS.typing.n = CS.typing.text.length; $('#cs-text').textContent = CS.typing.text; return; }
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (CS.typing && CS.typing.n < CS.typing.length) {
+    CS.typing.n = CS.typing.length;
+    CS.typing.reveal(CS.typing.n);
+    return;
+  }
   csNext();
 });
 function csFrame(dt, t) {
   CS.t += dt;
   if (CS.typing) {
     const tp = CS.typing;
-    if (tp.n < tp.text.length) { tp.n = Math.min(tp.text.length, tp.n + dt * 14); $('#cs-text').textContent = tp.text.slice(0, Math.floor(tp.n)); }
+    if (tp.n < tp.length) {
+      tp.n = Math.min(tp.length, tp.n + dt * 14);
+      tp.reveal(tp.n);
+    }
     else {
       CS.wait += dt;
-      const readT = Math.max(3.2, tp.text.length * 0.12);           // 음소거일 때 읽는 시간
-      const voiceDone = CS.spoken || (performance.now() - CS.speakStart) / 1000 > tp.text.length * 0.3 + 4; // 음성 안전장치
+      const readT = Math.max(3.2, tp.length * 0.12);           // 음소거일 때 읽는 시간
+      const voiceDone = CS.spoken || (performance.now() - CS.speakStart) / 1000 > tp.length * 0.3 + 4; // 음성 안전장치
       if (sound.muted ? CS.wait > readT : (voiceDone && CS.wait > 1.0)) csNext();
     }
   }

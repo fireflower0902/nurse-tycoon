@@ -6,6 +6,7 @@ export class BackgroundMusic {
     this.scene = null;
     this.voices = [];
     this.focus = false;
+    this.voiceActive = false;
     this.held = false;
     this.load = null;
   }
@@ -56,6 +57,12 @@ export class BackgroundMusic {
     this.mix();
   }
 
+  setVoiceActive(active) {
+    if (active === this.voiceActive) return;
+    this.voiceActive = active;
+    this.mix();
+  }
+
   fade(node, value, duration) {
     const p = node.gain, now = this.ctx.currentTime;
     if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
@@ -70,7 +77,7 @@ export class BackgroundMusic {
     for (const { id, gain } of this.voices) {
       const active = this.scene !== 'clinic' || id === (this.focus ? 'focus' : 'clinic');
       const volume = this.scene === 'clinic' ? .63 : this.scene === 'story' ? .23 : .36;
-      this.fade(gain, active && this.enabled ? volume : 0, .35);
+      this.fade(gain, active && this.enabled ? volume * (this.voiceActive ? .45 : 1) : 0, .35);
     }
   }
 

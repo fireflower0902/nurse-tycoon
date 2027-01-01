@@ -1,9 +1,12 @@
+import { captionMarkup } from './story-caption.js?v=1';
+import { createPanelVoice } from './story-voice.js?v=2';
+import { CARE_LAST, careIntroVoice, careTalkVoice, careEndingVoice } from './voice-cast.js?v=2';
 import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
 import { bindSound } from './sound.js?v=31';
 import {days,people,memory} from './care-days.js';
 import {start,order,status,advance,score} from './care-shift.js';
 import {careRoom} from './care-room.js';
-import {BackgroundMusic} from './bgm.js?v=31';
+import {BackgroundMusic} from './bgm.js?v=33';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'), sky=$('#sky'),labels=$('#labels');
 const draw=careRoom($('canvas'));
@@ -22,8 +25,10 @@ function save(){
  catch{$('#error').textContent='이 기기에서 진행 상황을 저장할 수 없어요.';}
 }
 const music=new BackgroundMusic(true);
-bindSound(music);
+const voice=createPanelVoice(active=>music.setVoiceActive(active));
+voice.setMuted(bindSound(music,{onChange:voice.setMuted}).muted);
 function show(mode,caption,body){
+ voice.clear();
  view=mode;
  panel.className=mode;
  panel.innerHTML=body;
@@ -48,11 +53,12 @@ function brief(day){
  const last=memory(d,records);
  show('brief',(records[d.number]?'다시 플레이 · ':'302호의 사계절 · ')+d.chapter,`
  <div class="row"><span class="kicker">${d.episode} / 30 · ${d.number===30?'이듬해 ':''}${d.month}월 · ${people[d.person]} 님</span><button id="days">근무일지</button></div>
- <h1>${d.title}</h1><p>${d.intro}</p>
- ${last?`<p class="note"><b>지난번에</b> · ${last}</p>`:''}
+ <h1>${d.title}</h1><p>${captionMarkup(d.intro)}</p>
+ ${last?`<p class="note"><b>지난번에</b> · ${captionMarkup(last)}</p>`:''}
  <div class="goal"><b>오늘의 약속</b> · ${start(d).deadline}초 안에 ${people[d.person]} 님의 ${d.focus} 마치기</div>
  <small>${d.number===1?'오금순 님의 첫 순회가 끝나면 같은 카드를 다시 눌러 호칭을 확인해요.':d.number>=21?'팀 공유까지 마치고 인계해요. 동료 지원은 두 번이에요.':d.number>=6?'돌봄 뒤에는 잠시 기다렸다 다시 확인해요.':'세 분의 순회와 돌봄, 간호 기록을 마쳐 주세요.'}</small>
  <div class="row action"><button id="guide">게임 방법</button><button class="go" id="start">${records[d.number]?'다시 근무하기':'근무 시작'}</button></div>`);
+ voice.show(panel,careIntroVoice(d,last),{autoplay:false});
  $('#days').onclick=journal;
  $('#start').onclick=()=>{s=start(d);work();};
  $('#guide').onclick=()=>{
@@ -115,8 +121,9 @@ function render(){
 }
 function talk(){
  help=false;
- show('talk',people[d.person]+' 님 · 시간 정지',`<b class="kicker">${d.title}</b><h1 style="font-size:21px;margin:14px 0">“${d.line}”</h1>
+ show('talk',people[d.person]+' 님 · 시간 정지',`<b class="kicker">${d.title}</b><h1 style="font-size:21px;margin:14px 0">${captionMarkup('“'+d.line+'”')}</h1>
  ${d.choices.map(([a],i)=>`<button class="choice" data-choice="${i}">${a}</button>`).join('')}`);
+ voice.show(panel,careTalkVoice(d));
  panel.querySelectorAll('.choice').forEach((b,i)=>b.onclick=()=>{s.choice=i;s.phase='work';work();});
 }
 function handover(){
@@ -138,10 +145,11 @@ function finish(){
  show('finish',d.episode+' · 퇴근길',`<span class="kicker">${onTime?'정시 퇴근':'연장 '+Math.ceil(s.time-s.limit)+'초'} · 긴 기다림 ${s.late}건 · ${s.corrected?'인계 수정 완료':'한 번에 인계 성공'}</span>
  <div class="stars" aria-label="별 ${stars}개">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
  <small>${s.met?'약속 성공':'약속 지연'} · ${onTime?'정시 교대':'시간 초과'} · ${s.corrected||s.late?'다음엔 기다림과 인계를 챙겨요':'기다림 없이 정확한 인계'}</small>
- <h1>${last?'다시 봄, 302호':d.title}</h1><p>${d.choices[s.choice][1]}</p>
- ${last?'<p class="note">퇴근하려는데 새로 오신 분이 나를 불렀다. “김 선생, 책 좋아해요?” 나는 가방을 고쳐 멨다. “다음에 한 권 골라 주세요.”</p>':''}
+ <h1>${last?'다시 봄, 302호':d.title}</h1><p>${captionMarkup(d.choices[s.choice][1])}</p>
+ ${last?`<p class="note">${captionMarkup(CARE_LAST)}</p>`:''}
  <small>${previous?'최고 별점만 갱신돼요.':Object.keys(records).length+' / 30편 · 이 기기의 근무일지'}</small>
  <div class="row action"><button id="days">근무일지</button><button class="go" id="next">${previous||last?'근무일지로':'다음 이야기'}</button></div>`);
+ voice.show(panel,careEndingVoice(d,s.choice));
  $('#days').onclick=journal;
  $('#next').onclick=()=>{if(previous||last)location.href=`./?journal=bonus&side=care&ep=${d.number}`;else brief(days[d.number]);};
 }

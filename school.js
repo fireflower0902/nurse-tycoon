@@ -1,9 +1,12 @@
+import { captionMarkup } from './story-caption.js?v=1';
+import { createPanelVoice } from './story-voice.js?v=2';
+import { schoolIntroVoice, schoolTalkVoice, schoolEndingVoice } from './voice-cast.js?v=2';
 import { sideCampaigns, sideEpisode, nextSideEpisode } from './progress.js';
 import { bindSound } from './sound.js?v=31';
 import {days,memoryFor,exercises} from './school-days.js?v=27';
 import {newShift,advance,schedule,ready,taskName,duties,plans} from './school-shift.js';
 import {schoolRoom} from './school-room.js';
-import {BackgroundMusic} from './bgm.js?v=31';
+import {BackgroundMusic} from './bgm.js?v=33';
 
 const $=selector=>document.querySelector(selector);
 const panel=$('#panel');
@@ -23,9 +26,11 @@ function save(){
     $('#error').textContent='';
   }catch{ $('#error').textContent='이 브라우저에 수첩을 저장하지 못했어요.'; }
 }
-bindSound(music);
+const voice=createPanelVoice(active=>music.setVoiceActive(active));
+voice.setMuted(bindSound(music,{onChange:voice.setMuted}).muted);
 function nextDay(){return nextSideEpisode(records);}
 function show(view,title,body){
+  voice.clear();
   mode=view;
   panel.innerHTML=body;
   panel.scrollTop=0;
@@ -57,11 +62,12 @@ function brief(d){
   show('brief',(records[d.number]?'다시 플레이 · ':'첫해 · ')+day.chapter,`
     <div class="row"><span class="kicker">${d.episode} · ${d.month}월 · ${d.chapter}</span><button id="days">출석부</button></div>
     <h1>${d.title}</h1>
-    ${memory?`<small>${memory}</small>`:''}
-    <p>${d.intro}</p>
-    ${records[d.number]?`<details><summary>지난번 퇴근길 메모</summary><p>${d.choices[records[d.number].choice][1]}</p></details>`:''}
+    ${memory?`<small>${captionMarkup(memory)}</small>`:''}
+    <p>${captionMarkup(d.intro)}</p>
+    ${records[d.number]?`<details><summary>지난번 퇴근길 메모</summary><p>${captionMarkup(d.choices[records[d.number].choice][1])}</p></details>`:''}
     <p class="note"><b>${d.duty}</b> · 방문 ${d.count}명<br>${d.sports?'운동회 주간에는 한꺼번에 찾아와요.':d.number===1?'학생이 돌아간 뒤 방문 일지까지 적어 주세요.':'쉬는 시간에 학생이 몰려요. 비는 시간에 학교 업무를 챙겨요.'}</p>
     <div class="row action"><button id="guide">게임 방법</button><button class="go" id="start">등교 준비</button></div>`);
+  voice.show(panel,schoolIntroVoice(d,memory),{autoplay:false});
   $('#days').onclick=calendar;
   $('#start').onclick=prepare;
   $('#guide').onclick=guide;
@@ -191,8 +197,9 @@ function update(){
 }
 function conversation(){
   show('talk','보건실 · 시간이 멈췄어요',`<div class="kicker">${day.episode} · ${day.title}</div>
-    <h1>잠깐 나눈 이야기</h1><p class="reply">${day.question}</p>
+    <h1>잠깐 나눈 이야기</h1><p class="reply">${captionMarkup(day.question)}</p>
     ${day.choices.map(([answer],i)=>`<button class="answer" data-choice="${i}">${answer}</button>`).join('')}`);
+  voice.show(panel,schoolTalkVoice(day));
   for(const b of panel.querySelectorAll('[data-choice]')) b.onclick=()=>{shift.choice=Number(b.dataset.choice);work();};
 }
 function finish(){
@@ -204,10 +211,11 @@ function finish(){
   const last=day.number===days.length;
   show('finish','해솔초 · 퇴근길',`<div class="kicker">${day.episode} · ${onTime?'정시 퇴근':'방과 후 '+Math.ceil(s.time-s.limit)+'초'}</div>
     <h1>${last?'지우의 졸업식, 나의 첫해':day.title}</h1>
-    <p class="reply">${day.choices[s.choice][1]}</p>
+    <p class="reply">${captionMarkup(day.choices[s.choice][1])}</p>
     <p class="note">학생 ${s.done}명 복귀 · 일지 작성 완료<br>${day.duty} 완료 · 가장 긴 첫 대기 ${Math.ceil(s.maxWait)}초</p>
     <small>${previous?'기존 이야기 선택은 그대로 남아요.':last?'해솔초 보건실 30편을 모두 마쳤어요.':'이 브라우저의 보건실 수첩에 기록해요.'}</small>
     <div class="row action"><button id="days">출석부</button><button class="go" id="next">${previous||last?'근무일지로':'다음 등교'}</button></div>`);
+  voice.show(panel,schoolEndingVoice(day,s.choice));
   $('#days').onclick=calendar;
   $('#next').onclick=()=>{if(previous||last)location.href=`./?journal=bonus&side=school&ep=${day.number}`;else brief(days[day.number]);};
 }

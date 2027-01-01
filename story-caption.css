@@ -1,0 +1,13 @@
+.story-phrase {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* Reserve the full line while the subtitle is being typed. */
+.story-caption-tail {
+  visibility: hidden;
+}
